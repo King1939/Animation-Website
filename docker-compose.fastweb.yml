@@ -1,0 +1,33 @@
+name: animation-website
+
+# =============================================================
+# 前端静态资源「热更新」覆盖层（可选，日常改样式/文案时用）
+#
+# 作用：把宿主机的 ./static 目录挂成 nginx 的站点根目录，
+#       于是改前端不再需要重建镜像 —— 替换文件后 nginx 立即读到新内容，
+#       连容器都不用重启（nginx 每次请求直接读磁盘）。
+#
+# 一次性启用（服务器上，第一次要先把现有 dist 放进去）：
+#   mkdir -p /opt/static
+#   docker create --name tmp anim-frontend >/dev/null
+#   docker cp tmp:/usr/share/nginx/html/. /opt/static/
+#   docker rm tmp
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#                  -f docker-compose.fastweb.yml up -d --force-recreate frontend
+#
+# 之后每次改前端：
+#   npm run build                          # 本地
+#   tar czf dist.tgz -C dist .             # 约 4.8MB
+#   scp dist.tgz root@<IP>:/opt/static/
+#   ssh root@<IP> 'cd /opt/static && tar xzf dist.tgz && rm dist.tgz'
+#
+# 注意：
+#   1) ./static 为空会导致站点 404，务必先放好文件再启用
+#   2) 这是「快速迭代」通道，正式发版仍建议走镜像（可回溯到某个 tag）
+#   3) nginx.conf 仍来自镜像，这里只覆盖 html 目录
+# =============================================================
+
+services:
+  frontend:
+    volumes:
+      - ./static:/usr/share/nginx/html:ro

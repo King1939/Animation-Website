@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  body { margin:0; font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#fff; }
+  #canvas { width:1800px; padding:26px 0 18px; background:#fff; }
+  .title { font-size:26px; font-weight:700; color:#1f2d3d; text-align:center; letter-spacing:2px; }
+  .subtitle { font-size:13px; color:#8a94a6; text-align:center; margin:6px 0 14px; }
+  svg { display:block; margin:0 auto; }
+  .note { width:1560px; margin:6px auto 0; font-size:13px; color:#8a94a6; line-height:1.8; }
+  .note b { color:#5a6b86; }
+</style></head>
+<body>
+<div id="canvas">
+  <div class="title">图 3-4　动画网站系统结构图（SC 图）</div>
+  <div class="subtitle">由第 1 层 DFD 经变换分析导出，并按"高内聚、低耦合"启发式规则优化后的模块结构</div>
+  <svg id="sc" width="1800" height="560" viewBox="0 0 1800 560"></svg>
+  <div class="note" id="note">
+    <b>扇出：</b>顶层扇出 6；<b>扇入：</b>"番剧详情聚合"被首页、目录页、观看页三处调用（扇入 3），"规则装载"被搜索与分集两条链路共用。
+    <b>优化动作：</b>① 将"数据采集"从在线路径剥离为独立子系统（时间尺度不同）；② 新增"播放源聚合"模块承接原 DFD 未建模的易变外部依赖；③ 将"点赞计数"下沉为聚合器，避免热点行竞争。
+  </div>
+</div>
+<script>
+const NS = 'http://www.w3.org/2000/svg'
+const svg = document.getElementById('sc')
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag)
+  for (const k in attrs) e.setAttribute(k, attrs[k])
+  if (text != null) e.textContent = text
+  svg.appendChild(e)
+  return e
+}
+const W = 1800
+const mods = [
+  { n: '1', t: '用户账号管理', leaf: ['1.1 注册与校验', '1.2 登录签发令牌', '1.3 刷新与注销', '1.4 头像上传'] },
+  { n: '2', t: '番剧数据采集', leaf: ['2.1 当季列表同步', '2.2 全量增量同步', '2.3 详情异步补全', '2.4 标签物化重建'] },
+  { n: '3', t: '番剧浏览与检索', leaf: ['3.1 当季分组查询', '3.2 目录分页检索', '3.3 番剧详情聚合', '3.4 标签 TopN 统计'] },
+  { n: '4', t: '播放源聚合', leaf: ['4.1 规则装载', '4.2 多源并发搜索', '4.3 分集列表解析', '4.4 直链签名代理'] },
+  { n: '5', t: '用户互动管理', leaf: ['5.1 追番状态', '5.2 评论与回复', '5.3 点赞合并', '5.4 播放进度上报'] },
+  { n: '6', t: '消息与通知服务', leaf: ['6.1 通知生成', '6.2 未读计数', '6.3 WS 实时推送', '6.4 私信会话', '6.5 异步落库消费'] }
+]
+const colW = 268, gap = 22
+const totalW = mods.length * colW + (mods.length - 1) * gap
+const x0 = (W - totalW) / 2
+const centers = mods.map((_, i) => x0 + i * (colW + gap) + colW / 2)
+
+const rootY = 40, rootH = 66, rootW = 330
+el('rect', { x: W / 2 - rootW / 2, y: rootY, width: rootW, height: rootH, rx: 8, fill: '#eef2ff', stroke: '#7c6ce0', 'stroke-width': 1.6 })
+el('text', { x: W / 2, y: rootY + 27, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#3b2fa0' }, '动画网站系统')
+el('text', { x: W / 2, y: rootY + 48, 'text-anchor': 'middle', 'font-size': 11.5, fill: '#7b74ad' }, '系统顶层模块（0 层变中心）')
+
+const busY = 156, modY = 182, modH = 68, modW = 232
+el('line', { x1: W / 2, y1: rootY + rootH, x2: W / 2, y2: busY, stroke: '#9aa8c2', 'stroke-width': 1.6 })
+el('line', { x1: centers[0], y1: busY, x2: centers[centers.length - 1], y2: busY, stroke: '#9aa8c2', 'stroke-width': 1.6 })
+el('text', { x: W / 2 + 10, y: (rootY + rootH + busY) / 2 + 4, 'font-size': 11, fill: '#98a4ba' }, '调用')
+
+mods.forEach((m, i) => {
+  const cx = centers[i]
+  el('line', { x1: cx, y1: busY, x2: cx, y2: modY, stroke: '#9aa8c2', 'stroke-width': 1.6 })
+  el('path', { d: `M${cx - 5},${modY - 7} L${cx},${modY} L${cx + 5},${modY - 7}`, fill: '#9aa8c2' })
+  el('rect', { x: cx - modW / 2, y: modY, width: modW, height: modH, rx: 7, fill: '#ffffff', stroke: '#5b7fc7', 'stroke-width': 1.5 })
+  el('rect', { x: cx - modW / 2, y: modY, width: 34, height: 20, rx: 4, fill: '#5b7fc7' })
+  el('text', { x: cx - modW / 2 + 17, y: modY + 14.5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#fff' }, m.n)
+  el('text', { x: cx, y: modY + 32, 'text-anchor': 'middle', 'font-size': 15.5, 'font-weight': 700, fill: '#22375c' }, m.t)
+  el('text', { x: cx, y: modY + 52, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#93a0b6' }, '一级模块')
+
+  const startY = modY + modH + 30
+  const step = 62, ch = 46, cw = 196
+  const spineX = cx - cw / 2 - 16
+  const lastMid = startY + (m.leaf.length - 1) * step + ch / 2
+  el('line', { x1: cx, y1: modY + modH, x2: cx, y2: startY - 14, stroke: '#9aa8c2', 'stroke-width': 1.4 })
+  el('line', { x1: spineX, y1: startY - 14, x2: cx, y2: startY - 14, stroke: '#9aa8c2', 'stroke-width': 1.4 })
+  el('line', { x1: spineX, y1: startY - 14, x2: spineX, y2: lastMid, stroke: '#9aa8c2', 'stroke-width': 1.4 })
+  m.leaf.forEach((lf, j) => {
+    const y = startY + j * step
+    const mid = y + ch / 2
+    el('line', { x1: spineX, y1: mid, x2: cx - cw / 2, y2: mid, stroke: '#9aa8c2', 'stroke-width': 1.4 })
+    el('rect', { x: cx - cw / 2, y, width: cw, height: ch, rx: 6, fill: '#f7f9fd', stroke: '#c3d0e6', 'stroke-width': 1.2 })
+    el('text', { x: cx, y: mid + 5, 'text-anchor': 'middle', 'font-size': 13, fill: '#2c4670' }, lf)
+  })
+})
+
+// 画布高度自适应
+let maxBottom = 0
+mods.forEach((m, i) => {
+  const startY = modY + modH + 30
+  maxBottom = Math.max(maxBottom, startY + (m.leaf.length - 1) * 62 + 46)
+})
+const svgH = maxBottom + 26
+svg.setAttribute('height', svgH)
+svg.setAttribute('viewBox', '0 0 1800 ' + svgH)
+</script>
+</body></html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#667eea"/>
+      <stop offset="1" stop-color="#764ba2"/>
+    </linearGradient>
+  </defs>
+  <!-- 圆角方形背景（沿用站点紫蓝渐变主题） -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)"/>
+  <!-- 天线 -->
+  <path d="M24 22 L20 15" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M40 22 L44 15" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <!-- 电视机身 -->
+  <rect x="13" y="21" width="38" height="28" rx="6" fill="#ffffff"/>
+  <!-- 屏幕 -->
+  <rect x="18" y="26" width="28" height="18" rx="3" fill="#7c83f0"/>
+  <!-- 播放三角 -->
+  <path d="M29 30 L38 35 L29 40 Z" fill="#ffffff"/>
+  <!-- 樱花点缀（右上角） -->
+  <circle cx="47" cy="15" r="4.5" fill="#f093fb"/>
+</svg>

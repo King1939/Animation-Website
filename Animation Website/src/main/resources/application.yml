@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: Animation Website
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    url: jdbc:mysql://localhost:3306/animation
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}
+  # 目录总数缓存（CatalogCountCache）：Redis 不可用时自动降级直查数据库
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      connect-timeout: 1s
+      timeout: 1s
+  # RabbitMQ：通知/私信/播放进度的异步通道。
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: ${MQ_USERNAME:guest}
+    password: ${MQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        prefetch: 50
+        # 必须为 1：通知消费者依赖同队列内的到达顺序做「赞→取消」折叠
+        concurrency: 1
+        max-concurrency: 1
+        # 消费失败且重试耗尽后不要无限 requeue，交给 DLX
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 1000ms
+          multiplier: 2
+  # 头像上传：默认限制 1MB，放宽到 5MB（业务层再限制 2MB）
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+  # 定时任务调度池：Spring Boot 默认只有 1 条线程，syncSeason/syncCatalogNew 等
+  # 定时任务会串行互等（含外部 HTTP 与 sleep），扩到 4 条相互隔离
+  task:
+    scheduling:
+      pool:
+        size: 4
+jwt:
+  secret: ${JWT_SECRET}
+mybatis:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+
+anime:
+  http:
+    # Bangumi(api.bgm.tv) 抓取代理，默认指向 Clash Verge 的混合端口 7897。
+    # 为什么不自动读系统代理：JVM 的 ProxySelector 可能在 main 之前就被初始化并缓存“无代理”，
+    # 之后设置 java.net.useSystemProxies 也不会刷新（IDEA 启动 vs mvnw 启动表现不一致的原因）。
+    # 所以这里显式配置最可靠；换代理工具/端口时改这里，留空则尝试系统代理再直连。
+    # 代理未启动时会自动降级直连，恢复后 60 秒内自动切回，无需重启服务。
+    proxy-host: 127.0.0.1
+    proxy-port: 7897
+
+  source:
+    # 视频源代理地址（/api/source/proxy）的签名密钥。
+    # 固定一个值，重启服务后旧的播放地址仍然有效；留空则每次启动随机生成（旧地址失效，重新点一次播放即可）。
+    secret: animation-local-source
+
+# 阿里云 OSS（头像存储）：优先读环境变量，未设置时使用下面的默认值
+aliyun:
+  oss:
+    endpoint: https://oss-cn-beijing.aliyuncs.com
+    access-key-id: ${OSS_ACCESS_KEY_ID}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET}
+    bucket: java-192-168
+    avatar-dir: avatar/

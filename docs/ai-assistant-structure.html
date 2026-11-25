@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>内置 AI 助手 · 结构图谱</title>
+<style>
+:root{
+  --bg:#f5f6fa;
+  --panel:#ffffff;
+  --ink:#171a24;
+  --ink-2:#4c5265;
+  --ink-3:#7c8296;
+  --line:#e4e7f0;
+  --line-2:#eef0f6;
+  --purple:#6355d8;
+  --purple-soft:#efedfd;
+  --pink:#d94a70;
+  --pink-soft:#fdeef2;
+  --teal:#0e8f86;
+  --teal-soft:#e6f6f4;
+  --amber:#b4741a;
+  --amber-soft:#fdf3e3;
+  --code-bg:#1d2030;
+  --code-ink:#e6e8f4;
+  --shadow:0 1px 2px rgba(23,26,36,.05), 0 8px 28px -12px rgba(23,26,36,.16);
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:15px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+.layout{display:flex;min-height:100vh;align-items:flex-start}
+
+/* ---------- 侧栏 ---------- */
+.side{
+  width:302px;
+  flex:0 0 302px;
+  position:sticky;
+  top:0;
+  height:100vh;
+  overflow-y:auto;
+  padding:26px 18px 34px;
+  background:linear-gradient(180deg,#fbfbfe 0%,#f7f8fc 100%);
+  border-right:1px solid var(--line);
+}
+.brand{padding:0 8px 18px;border-bottom:1px solid var(--line-2);margin-bottom:16px}
+.brand .kicker{
+  font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--purple);font-weight:700;
+}
+.brand h1{font-size:19px;margin:6px 0 4px;letter-spacing:-.01em;line-height:1.35}
+.brand p{margin:0;font-size:12.5px;color:var(--ink-3);line-height:1.6}
+
+.nav-label{
+  font-size:11px;letter-spacing:.12em;color:var(--ink-3);
+  font-weight:700;margin:16px 10px 8px;
+}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{
+  display:block;width:100%;text-align:left;cursor:pointer;
+  border:1px solid transparent;background:transparent;border-radius:11px;
+  padding:10px 11px;font-family:inherit;color:var(--ink-2);
+  transition:background .16s,border-color .16s,transform .16s;
+}
+.nav button:hover{background:#fff;border-color:var(--line);transform:translateX(2px)}
+.nav button.on{background:#fff;border-color:#d9d4f6;box-shadow:var(--shadow)}
+.nav .row1{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.nav button.on .row1{color:var(--purple)}
+.nav .dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:var(--purple)}
+.nav .row2{font-size:11.5px;color:var(--ink-3);margin:2px 0 0 15px;line-height:1.5}
+.nav .bar{height:3px;border-radius:3px;background:var(--line-2);margin:7px 0 0 15px;overflow:hidden}
+.nav .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--purple),#9b8cf0)}
+.side .foot{
+  margin-top:22px;padding:12px 10px 0;border-top:1px solid var(--line-2);
+  font-size:11.5px;color:var(--ink-3);line-height:1.7;
+}
+.side .foot b{color:var(--ink-2);font-weight:600}
+
+/* ---------- 主区 ---------- */
+.main{flex:1;min-width:0;padding:38px 46px 90px;max-width:1080px}
+.panel{animation:rise .3s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.crumb{font-size:12px;color:var(--ink-3);letter-spacing:.04em;margin-bottom:8px}
+.crumb b{color:var(--purple);font-weight:600}
+h1.title{font-size:31px;margin:0 0 10px;letter-spacing:-.02em;line-height:1.25}
+h1.title code{font-family:var(--mono);font-size:27px}
+.lede{font-size:15.5px;color:var(--ink-2);margin:0 0 16px;max-width:74ch}
+.lede strong{color:var(--ink);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:26px}
+.chip{
+  font-size:12px;padding:3px 10px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);color:var(--ink-2);
+  font-family:var(--mono);
+}
+.chip.p{background:var(--purple-soft);border-color:#ded8fb;color:#4b3fb0}
+.chip.k{background:var(--pink-soft);border-color:#f8dbe4;color:#b23a5c}
+.chip.t{background:var(--teal-soft);border-color:#cfeeea;color:#0b766f}
+
+h2.sec{
+  font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
+  margin:40px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line);
+  font-weight:700;
+}
+h2.sec:first-of-type{margin-top:8px}
+
+/* 卡片 */
+.grid{display:grid;gap:12px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:16px 18px;box-shadow:var(--shadow);
+}
+.card h3{margin:0 0 8px;font-size:13.5px;letter-spacing:.02em}
+.card ul{margin:0;padding-left:17px}
+.card li{font-size:13px;color:var(--ink-2);margin:4px 0;line-height:1.65}
+.card li b{color:var(--ink)}
+.card p{margin:0;font-size:13px;color:var(--ink-2)}
+.card .num{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--purple);display:block;line-height:1.2}
+.card .cap{font-size:11.5px;color:var(--ink-3)}
+
+/* 深入块 */
+.dive{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:0;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow);
+}
+.dive .hd{
+  display:flex;gap:12px;align-items:flex-start;
+  padding:15px 20px 13px;border-bottom:1px solid var(--line-2);
+  background:linear-gradient(180deg,#fcfcff,#fff);
+}
+.dive .no{
+  flex:0 0 24px;height:24px;border-radius:8px;background:var(--purple-soft);
+  color:var(--purple);font-family:var(--mono);font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;margin-top:1px;
+}
+.dive .hd h3{margin:0;font-size:15px;line-height:1.5;letter-spacing:-.005em}
+.dive .hd .sub{display:block;font-size:12px;color:var(--ink-3);font-weight:400;margin-top:2px;font-family:var(--mono)}
+.dive .bd{padding:14px 20px 18px}
+.dive .bd p{margin:0 0 10px;font-size:13.8px;color:var(--ink-2)}
+.dive .bd p:last-child{margin-bottom:0}
+.dive .bd b{color:var(--ink);font-weight:600}
+.dive .bd ul{margin:0 0 10px;padding-left:18px}
+.dive .bd li{font-size:13.5px;color:var(--ink-2);margin:5px 0}
+code.inl{
+  font-family:var(--mono);font-size:12.5px;background:#f2f3f9;color:#3f3a8c;
+  padding:1px 6px;border-radius:5px;border:1px solid #e7e8f2;white-space:nowrap;
+}
+pre{
+  margin:12px 0 4px;background:var(--code-bg);color:var(--code-ink);
+  border-radius:11px;padding:14px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:12.3px;line-height:1.72;
+}
+pre .c{color:#8b90b5}
+pre .k{color:#c792ea}
+pre .s{color:#a8e6a1}
+pre .f{color:#82aaff}
+pre .n{color:#f5c06b}
+pre::-webkit-scrollbar{height:8px}
+pre::-webkit-scrollbar-thumb{background:#3a3f5c;border-radius:4px}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;
+  background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.tbl th{
+  text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-3);background:#fafbfe;padding:9px 14px;border-bottom:1px solid var(--line);font-weight:700;
+}
+.tbl td{padding:9px 14px;border-bottom:1px solid var(--line-2);color:var(--ink-2);vertical-align:top;line-height:1.6}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td:first-child{font-family:var(--mono);font-size:12.3px;color:#3f3a8c;white-space:nowrap}
+.tbl td.mid{white-space:normal}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;font-family:var(--mono)}
+.tag.g{background:var(--teal-soft);color:#0b766f}
+.tag.p{background:var(--purple-soft);color:#4b3fb0}
+.tag.r{background:var(--pink-soft);color:#b23a5c}
+.tag.a{background:var(--amber-soft);color:#8d5a11}
+
+/* 上下游 */
+.rel{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;
+  background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.rel .box h4{margin:0 0 6px;font-size:11.5px;letter-spacing:.08em;color:var(--ink-3);text-transform:uppercase}
+.rel .box .item{font-family:var(--mono);font-size:12.5px;color:var(--ink-2);margin:3px 0}
+.rel .box .item::before{content:"·";margin-right:7px;color:var(--purple)}
+.rel .arrow{font-size:20px;color:#c9cbe0}
+
+/* 流程 */
+.flow{display:flex;flex-direction:column;gap:0;margin:6px 0 4px}
+.step{display:grid;grid-template-columns:34px 1fr;gap:14px;position:relative}
+.step .rail{position:relative;display:flex;justify-content:center}
+.step .rail .pin{
+  width:28px;height:28px;border-radius:9px;background:#fff;border:1px solid #d9d4f6;
+  color:var(--purple);font-family:var(--mono);font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;z-index:1;
+}
+.step .rail::after{content:"";position:absolute;top:28px;bottom:-6px;width:1.5px;background:linear-gradient(180deg,#ddd8f8,#eef0f6)}
+.step:last-child .rail::after{display:none}
+.step .body{padding:2px 0 20px}
+.step .body .t{font-size:14px;font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.step .body .t button{
+  font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:6px;cursor:pointer;
+  background:var(--purple-soft);border:1px solid #ded8fb;color:#4b3fb0;
+}
+.step .body .t button:hover{background:#e5e1fb}
+.step .body .d{font-size:13px;color:var(--ink-2);margin-top:3px}
+
+/* 分页 */
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:44px;padding-top:18px;border-top:1px solid var(--line)}
+.pager button{
+  cursor:pointer;font-family:inherit;font-size:13px;padding:10px 16px;border-radius:11px;
+  background:#fff;border:1px solid var(--line);color:var(--ink-2);transition:.16s;
+}
+.pager button:hover{border-color:#d9d4f6;color:var(--purple);transform:translateY(-1px)}
+.pager .lbl{font-size:11px;color:var(--ink-3);display:block}
+
+.hint{
+  display:flex;gap:10px;padding:12px 15px;border-radius:12px;background:var(--amber-soft);
+  border:1px solid #f2e2c6;font-size:13px;color:#7a5010;margin:14px 0;
+}
+.hint b{color:#5c3b09}
+.hint.ok{background:var(--teal-soft);border-color:#cfeeea;color:#0b6058}
+.hint.ok b{color:#074e47}
+
+@media(max-width:980px){
+  .layout{flex-direction:column}
+  .side{position:static;width:100%;flex:none;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+  .nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .nav .bar,.nav .row2{display:none}
+  .main{padding:24px 18px 70px}
+  .g3,.g2{grid-template-columns:1fr}
+  .rel{grid-template-columns:1fr;text-align:left}
+  .rel .arrow{transform:rotate(90deg);justify-self:start}
+  h1.title{font-size:25px}
+  h1.title code{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="side">
+  <div class="brand">
+    <div class="kicker">Anime Site · 内置助手</div>
+    <h1>AI 助手结构图谱</h1>
+    <p>4 个核心 .js，一个跑在浏览器里的迷你 IDE。点板块看细节。</p>
+  </div>
+
+  <div class="nav-label">模块</div>
+  <nav class="nav" id="nav">
+    <button data-goto="overview" class="on">
+      <div class="row1"><span class="dot" style="background:#6355d8"></span>总览 · 数据流</div>
+      <div class="row2">四个文件怎么串起来</div>
+    </button>
+    <button data-goto="llm">
+      <div class="row1"><span class="dot" style="background:#6355d8"></span>llmClient.js</div>
+      <div class="row2">模型通信 + Agent 调度</div>
+      <div class="bar"><i style="width:100%"></i></div>
+    </button>
+    <button data-goto="verify">
+      <div class="row1"><span class="dot" style="background:#0e8f86"></span>verifyGate.js</div>
+      <div class="row2">验收闸门 · 纯函数</div>
+      <div class="bar"><i style="width:31%;background:linear-gradient(90deg,#0e8f86,#4fc0b6)"></i></div>
+    </button>
+    <button data-goto="vfs">
+      <div class="row1"><span class="dot" style="background:#d94a70"></span>vfs.js</div>
+      <div class="row2">虚拟文件系统 + 权限</div>
+      <div class="bar"><i style="width:87%;background:linear-gradient(90deg,#d94a70,#f08aa4)"></i></div>
+    </button>
+    <button data-goto="runtime">
+      <div class="row1"><span class="dot" style="background:#b4741a"></span>runtimeLoader.js</div>
+      <div class="row2">浏览器端编译与热替换</div>
+      <div class="bar"><i style="width:57%;background:linear-gradient(90deg,#b4741a,#e0a952)"></i></div>
+    </button>
+    <button data-goto="ui">
+      <div class="row1"><span class="dot" style="background:#7c8296"></span>界面层 · 6 个 .vue</div>
+      <div class="row2">谁在调上面这些模块</div>
+    </button>
+  </nav>
+
+  <div class="foot">
+    <b>阅读顺序建议</b><br>
+    总览 → vfs（先懂权限和状态）→ llmClient（再懂循环）→ verifyGate → runtimeLoader。<br><br>
+    <b>源码位置</b><br>
+    <span style="font-family:var(--mono);font-size:11px">frontend/src/ai/</span>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- ================= 总览 ================= -->
+<section class="panel" id="overview">
+  <div class="crumb">总览 / <b>数据流</b></div>
+  <h1 class="title">一个跑在浏览器里的迷你 IDE</h1>
+  <p class="lede">
+    它不是一个「聊天框 + 后端接口」的普通客服机器人。大模型在这里<strong>不能直接改代码</strong>：
+    它只能输出文本协议形式的补丁，补丁经过白名单校验落进虚拟文件系统，再由浏览器端的 Vue 编译器
+    把新组件编译出来替换页面。整条链路的每一步都有代码层面的闸门，而不是靠提示词拜托模型守规矩。
+  </p>
+
+  <div class="chips">
+    <span class="chip p">4 个核心 .js</span>
+    <span class="chip">2995 行</span>
+    <span class="chip k">6 个 Vue 组件</span>
+    <span class="chip">4086 行</span>
+    <span class="chip t">Vue 3.5 + Vite 6</span>
+    <span class="chip">0 行 TypeScript</span>
+  </div>
+
+  <h2 class="sec">一次改页面的完整链路</h2>
+  <div class="flow">
+    <div class="step">
+      <div class="rail"><div class="pin">1</div></div>
+      <div class="body">
+        <div class="t">用户说一句话 <button data-goto="ui">AiChatPanel.vue</button></div>
+        <div class="d">「侧边栏加个星空动效，顺便把按钮调大点」——原话既进对话流，也进需求拆分。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">2</div></div>
+      <div class="body">
+        <div class="t">组装上下文与协议 <button data-goto="llm">llmClient.js</button></div>
+        <div class="d">buildSystemPrompt 塞进：当前路由、视图源码、全量文件树、输出协议、样式纪律。第一行强制模型表态 <code class="inl">&lt;intent&gt;ask|edit&lt;/intent&gt;</code>。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">3</div></div>
+      <div class="body">
+        <div class="t">流式请求 <button data-goto="llm">streamChat</button></div>
+        <div class="d">fetch + ReadableStream 手工解 SSE，逐字回调。被长度上限截断会自动续写，最多 3 次。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">4</div></div>
+      <div class="body">
+        <div class="t">解析补丁 → 白名单校验 <button data-goto="vfs">vfs.canWrite</button></div>
+        <div class="d">模型输出 <code class="inl">&lt;replace_file&gt;</code> / <code class="inl">&lt;write_file&gt;</code>。search 片段要唯一命中，三层容错匹配，失败就把真实源码丢回去让它重写。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">5</div></div>
+      <div class="body">
+        <div class="t">落进暂存区 <button data-goto="vfs">vfs.stageFile</button></div>
+        <div class="d">此时页面还没变。用户点「保存并生效」才压历史栈、写覆盖层，vfsVersion +1。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">6</div></div>
+      <div class="body">
+        <div class="t">强制验收 <button data-goto="verify">verifyGate.js</button></div>
+        <div class="d">代码拆出 R1…Rn，要求模型逐条回填自查表，再拿暂存区真实改动对账：说 done 没落地 → 打回重做。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">7</div></div>
+      <div class="body">
+        <div class="t">浏览器编译并热替换 <button data-goto="runtime">runtimeLoader.js</button></div>
+        <div class="d">@vue/compiler-sfc 现场编译被改的组件，注入 <code class="inl">&lt;style data-vfs-sfc&gt;</code>。没改的组件继续用 Vite 预编译产物，零编译开销。</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="sec">四个文件的分工</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>llmClient.js · 大脑与调度</h3>
+      <ul>
+        <li>唯一与模型通信的地方，<b>也是 Agent 循环本体</b></li>
+        <li>提示词、协议解析、补丁应用、失败重试都在这</li>
+        <li>依赖 vfs 拿文件、拿写入闸门；依赖 verifyGate 判合格</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>vfs.js · 存储与权限</h3>
+      <ul>
+        <li>四层状态：基线 / 暂存 / 已保存 / 预览</li>
+        <li><b>所有写入的唯一闸门</b>，AI 和备份导入都得过</li>
+        <li>按登录身份做命名空间隔离，未登录则整体停用</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>verifyGate.js · 质检</h3>
+      <ul>
+        <li>把「改完要自查」从提示词建议变成<b>代码硬流程</b></li>
+        <li>纯函数，不依赖 Vue / DOM，可以单独跑单测</li>
+        <li>只认代码事实，不采信模型的口头声明</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>runtimeLoader.js · 执行</h3>
+      <ul>
+        <li>把缓存的源码现场编译成能跑的组件</li>
+        <li>单例桥接：绝不产生第二份登录态或第二条 WebSocket</li>
+        <li>错误边界兜底，单个组件炸了不会整页白屏</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="sec">依赖方向</h2>
+  <div class="rel">
+    <div class="box">
+      <h4>上游（被谁依赖）</h4>
+      <div class="item">AiChatPanel.vue → llmClient / vfs</div>
+      <div class="item">App.vue → runtimeLoader.withVfsComponent</div>
+      <div class="item">AiComponentsPanel.vue → vfs</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h4>下游（依赖了谁）</h4>
+      <div class="item">llmClient → vfs + verifyGate</div>
+      <div class="item">runtimeLoader → vfs</div>
+      <div class="item">vfs → vue（reactive / ref）</div>
+    </div>
+  </div>
+  <div class="hint ok">
+    <div><b>无循环依赖。</b>verifyGate 是纯函数叶子节点，vfs 是最底层，所以两者都能脱离界面单独测试——这也是整套设计能被信任的基础。</div>
+  </div>
+
+  <h2 class="sec">三个关键取舍</h2>
+  <div class="grid g3">
+    <div class="card">
+      <span class="num">01</span>
+      <h3 style="margin-top:6px">前端直连模型</h3>
+      <p>换模型只改 baseUrl，支持 DeepSeek / OpenAI / 通义 / 硅基流动 / Ollama。<br><br><b style="color:#b23a5c">代价：</b>API Key 存在 localStorage，只适合自用工具。</p>
+    </div>
+    <div class="card">
+      <span class="num">02</span>
+      <h3 style="margin-top:6px">文本协议代替 Function Calling</h3>
+      <p>因为用户填的模型可能根本不支持 <code class="inl">tools</code> 字段。<br><br><b style="color:#0b766f">收益：</b>任何能正常对话的模型都能干活。</p>
+    </div>
+    <div class="card">
+      <span class="num">03</span>
+      <h3 style="margin-top:6px">浏览器编译代替重新构建</h3>
+      <p>改完秒级生效，不用等 Vite 打包。<br><br><b style="color:#8d5a11">代价：</b>不支持 scss 预处理器，不能引入新 npm 包。</p>
+    </div>
+  </div>
+
+  <div class="pager">
+    <span></span>
+    <button data-goto="llm"><span class="lbl">下一板块</span>llmClient.js →</button>
+  </div>
+</section>
+
+<!-- ================= llmClient ================= -->
+<section class="panel" id="llm" hidden>
+  <div class="crumb">核心 JS · <b>1 / 4</b></div>
+  <h1 class="title"><code>llmClient.js</code></h1>
+  <p class="lede">
+    整个助手唯一与模型通信的文件，同时兼任 <strong>Agent 调度器</strong>。它做的不是「发一条消息收一段回复」，
+    而是：组装带协议的提示词 → 流式拿到输出 → 解析成补丁 → 落地 → 打回重试 / 进入验收 → 如实收尾。
+  </p>
+  <div class="chips">
+    <span class="chip p">1090 行</span>
+    <span class="chip">导出 12 个符号</span>
+    <span class="chip">依赖 vfs + verifyGate</span>
+    <span class="chip t">双阶段：work / verify</span>
+  </div>
+
+  <h2 class="sec">核心职责</h2>
+  <div class="grid g3">
+    <div class="card">
+      <h3>模型配置</h3>
+      <ul>
+        <li>baseUrl / apiKey / modelName 存 localStorage</li>
+        <li>5 组端点预设 + 端点容错补齐</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>流式对话</h3>
+      <ul>
+        <li>手工解 SSE，逐字回调</li>
+        <li>截断自动续写，最多 3 次</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Agent 循环</h3>
+      <ul>
+        <li>读文件 → 应用补丁 → 失败重试</li>
+        <li>强制验收 → 打回或通过</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="sec">关键机制</h2>
+
+  <div class="dive">
+    <div class="hd"><div class="no">1</div>
+      <h3>端点容错：用户填到哪一层都能用
+        <span class="sub">endpointOf() · 第 82 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>普通实现要求用户精确填 <code class="inl">https://api.xxx.com/v1</code>，少一段或多了斜杠就 404。
+      这里统一归一化：填 <code class="inl">/v1</code>、<code class="inl">/v1/</code>、甚至完整
+      <code class="inl">/chat/completions</code> 都能收敛到同一个端点。</p>
+      <pre><span class="k">export function</span> <span class="f">endpointOf</span>(baseUrl) {
+    <span class="k">const</span> u = (baseUrl || <span class="s">''</span>).trim().replace(<span class="s">/\/+$/</span>, <span class="s">''</span>)
+    <span class="k">if</span> (!u) <span class="k">throw new</span> Error(<span class="s">'请先填写 Base URL'</span>)
+    <span class="k">if</span> (<span class="s">/\/chat\/completions$/i</span>.test(u)) <span class="k">return</span> u
+    <span class="k">return</span> <span class="s">`${u}/chat/completions`</span>
+}</pre>
+      <p>内置预设覆盖 DeepSeek、OpenAI、通义（compatible-mode）、硅基流动、Ollama 本地，所以换模型是改一个下拉框的事。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">2</div>
+      <h3>流式解析：自己解 SSE，因为要处理三种网关差异
+        <span class="sub">streamChat() · 第 117 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>不用任何 SDK，直接 <code class="inl">fetch</code> + <code class="inl">res.body.getReader()</code>。
+      逐行切 <code class="inl">data:</code>、跳过心跳注释、<code class="inl">[DONE]</code> 收尾。
+      三个容易被忽略的兼容点都在这里处理掉了：</p>
+      <ul>
+        <li>网关忽略 <code class="inl">stream:true</code> 直接返整包 JSON → 检测 content-type 后走 <code class="inl">res.json()</code> 兜底</li>
+        <li>少数模型不认 <code class="inl">max_tokens</code>（或上限更小）→ 400 且报错信息匹配关键词时，去掉该字段重发一次，不让用户看到红色报错</li>
+        <li>最后一个分片被吞 → 循环结束后再 <code class="inl">decoder.decode()</code> 冲一次尾巴</li>
+      </ul>
+      <pre><span class="k">const</span> reader = res.body.getReader()
+<span class="k">const</span> decoder = <span class="k">new</span> TextDecoder()
+<span class="k">let</span> buffer = <span class="s">''</span>
+
+<span class="k">const</span> <span class="f">eat</span> = (chunk) =&gt; {
+    buffer += chunk
+    <span class="k">const</span> lines = buffer.split(<span class="s">'\n'</span>)
+    buffer = lines.pop() || <span class="s">''</span>          <span class="c">// 不完整的最后一行留到下次</span>
+    <span class="k">for</span> (<span class="k">const</span> line <span class="k">of</span> lines) {
+        <span class="k">const</span> t = line.trim()
+        <span class="k">if</span> (!t || t.startsWith(<span class="s">':'</span>)) <span class="k">continue</span>   <span class="c">// 心跳</span>
+        <span class="k">if</span> (!t.startsWith(<span class="s">'data:'</span>)) <span class="k">continue</span>
+        <span class="k">if</span> (t.slice(<span class="n">5</span>).trim() === <span class="s">'[DONE]'</span>) <span class="k">return true</span>
+        <span class="c">// …JSON.parse 取 choices[0].delta.content，累加并回调</span>
+    }
+    <span class="k">return false</span>
+}</pre>
+      <p>输出上限固定 <code class="inl">MAX_OUTPUT_TOKENS = 8192</code>。不给这个字段时很多网关默认只有 1024～2048，表现就是「话说到一半没了」。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">3</div>
+      <h3>提示词是一份协议规范，不是一段角色设定
+        <span class="sub">buildSystemPrompt() · 第 315 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>这个函数拼出来的东西更像「接口文档」，六个部分依次是：</p>
+      <ul>
+        <li><b>意图分流</b>：第一行必须输出 <code class="inl">&lt;intent&gt;ask&lt;/intent&gt;</code> 或 <code class="inl">edit</code>。落在「页面应该变成什么样」算 edit，落在「解释某件事」算 ask，分不清就 ask 并反问——宁多问一句也别乱改页面</li>
+        <li><b>当前上下文</b>：用户所在路由、对应视图文件、全量文件树</li>
+        <li><b>需求清单</b>：把用户原话拆成 R1…Rn，明确告诉它「做一条就收尾算没完成」</li>
+        <li><b>输出协议</b>：<code class="inl">&lt;read_file /&gt;</code>、<code class="inl">&lt;write_file&gt;</code>、<code class="inl">&lt;replace_file&gt;</code>（内嵌 search / replace）</li>
+        <li><b>样式纪律</b>：样式优先写进组件自己的 <code class="inl">&lt;style scoped&gt;</code>，别只改全局表——全局样式容易被缓存命中、被更高优先级压掉，用户看到「没变化」</li>
+        <li><b>原子化组件规范</b>：一个动效一个 .vue 文件，禁止把多个特效混写在宿主页面里，否则开关面板上只能全开全关</li>
+      </ul>
+      <p>上下文体积有硬上限：视图源码 <code class="inl">48000</code> 字符、<code class="inl">layout.css</code> 只带 <code class="inl">12000</code> 字符，超了就地截断并提示模型用 <code class="inl">&lt;read_file&gt;</code> 单独读。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">4</div>
+      <h3>补丁匹配的三层容错
+        <span class="sub">applyPatch() · 第 544 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>模型写的 <code class="inl">search</code> 片段几乎不可能和源码逐字符一致（缩进、空行、换行符都会漂）。所以匹配按三级降级：</p>
+      <ul>
+        <li><b>原样匹配</b>：先 <code class="inl">indexOf</code>，换行符统一成 <code class="inl">\n</code></li>
+        <li><b>trim 匹配</b>：去掉片段两端空白再试，且要求全文唯一</li>
+        <li><b>行级归一化</b>：逐行 <code class="inl">trim()</code> 后比对，忽略每行缩进差异，命中且唯一才采用</li>
+      </ul>
+      <p>三级全失败时，函数不只返回「没找到」——它会把该文件<strong>当前的完整真实源码</strong>（截断到 3500 字符）塞进错误详情，让模型照着真实内容重写。这一条直接消灭了「凭印象编造 search 片段」这个最常见的失败模式。</p>
+      <div class="hint">
+        <div><b>另外还有两个兜底：</b>对不存在的新文件误用 <code class="inl">&lt;replace_file&gt;</code> 时，如果内容里含 <code class="inl">&lt;template</code>，自动降级成整份写入；写入内容与现有内容完全一致时直接判失败，避免「假装改了」。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">5</div>
+      <h3>双阶段循环：work 干活，verify 验收
+        <span class="sub">runAgent() · 第 738 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>这是整个文件最核心的部分。默认 <code class="inl">maxRounds = 6</code>（干活轮）、<code class="inl">maxVerify = 3</code>（自查轮），总调用上限再加 2 次兜底。</p>
+      <pre><span class="c">// work 阶段的三条自救路径，全部留在工作模式，绝不提前收尾</span>
+A. 本轮有改动写入失败     → 把精准报错 + 真实源码发回去，让它改
+B. 历史轮次仍有未解决改动 → 列出待修正清单，继续补
+C. 本轮完全没给出补丁     → 提示「你还没输出任何标签」，逼它动手
+
+<span class="c">// 全部落地成功 → 切换阶段</span>
+phase = <span class="s">'verify'</span>
+messages.push({ role: <span class="s">'user'</span>, content: <span class="f">buildVerifyPrompt</span>(...) })
+
+<span class="c">// 验收不通过且「确实需要改代码」→ 打回 work，而不是空转自查</span>
+<span class="k">const</span> needsCodeWork = [<span class="s">'PENDING'</span>,<span class="s">'HIDDEN_FAILURE'</span>,<span class="s">'NO_CHANGE'</span>,<span class="s">'FALSE_EVIDENCE'</span>]
+    .includes(verdict.code) || unresolved().length &gt; <span class="n">0</span></pre>
+      <p><code class="inl">unresolved()</code> 的判定有个细节：同一个文件后面改成功了，前面那条失败就不算数——否则模型会被自己的历史错误反复拖回工作模式。</p>
+      <p>轮次用尽时不假装成功。<code class="inl">packageResult</code> 里带 <code class="inl">verified: false, incomplete: true</code>，回复文案按具体的失败码分开写（比如 <code class="inl">NO_CHANGE</code> 就说「我这边没能把改动真正写进去，页面还是原来的样子」）。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">6</div>
+      <h3>被截断就续写，但只认 finish_reason = length
+        <span class="sub">streamTurn() · 第 793 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>模型输出到 8192 token 被硬切时，<code class="inl">&lt;replace_file&gt;</code> 少收尾标签，解析出来的补丁直接作废——用户看到的就是「只改了一半」。</p>
+      <p>所以这里做续写循环（最多 3 次），但条件极窄：<b>只有 <code class="inl">finish_reason === 'length'</code> 才补</b>。内容审查、工具调用等原因中断的一律不猜。续写提示词要求「不要重复已写内容、从断点继续、写完了就只输出 <code class="inl">&lt;done/&gt;</code>」。</p>
+      <p>配套还有一个 <code class="inl">slimForHistory()</code>：超过 4000 字符的回复塞进历史前，把 <code class="inl">&lt;write_file&gt;</code> 整段和长代码块折叠成注释。长对话里不这么做，上下文几轮就爆了。</p>
+    </div>
+  </div>
+
+  <h2 class="sec">导出清单</h2>
+  <table class="tbl">
+    <tr><th style="width:180px">符号</th><th style="width:80px">类型</th><th>作用</th></tr>
+    <tr><td>modelConfig</td><td><span class="tag g">reactive</span></td><td>baseUrl / apiKey / modelName，界面双向绑定</td></tr>
+    <tr><td>MODEL_PRESETS</td><td><span class="tag g">常量</span></td><td>deepseek-chat / gpt-4o / qwen-plus / glm-4-plus / llama3.1</td></tr>
+    <tr><td>BASE_URL_PRESETS</td><td><span class="tag g">常量</span></td><td>五家服务商的 baseUrl，含 Ollama 本地 11434</td></tr>
+    <tr><td>streamChat()</td><td><span class="tag p">async</span></td><td>流式请求，逐段回调 onDelta，返回完整文本</td></tr>
+    <tr><td>testConnection()</td><td><span class="tag p">async</span></td><td>发一个 ping 验证配置，返回耗时与结果</td></tr>
+    <tr><td>buildSystemPrompt()</td><td><span class="tag p">纯函数</span></td><td>拼装系统提示词（路由 + 文件树 + 协议 + 纪律 + 源码）</td></tr>
+    <tr><td>parseIntent()</td><td><span class="tag p">纯函数</span></td><td>读第一行的 ask / edit 表态，空串表示模型没表态</td></tr>
+    <tr><td>findReadRequests()</td><td><span class="tag p">纯函数</span></td><td>抽出所有 &lt;read_file&gt; 路径并去重</td></tr>
+    <tr><td>parsePatches()</td><td><span class="tag p">纯函数</span></td><td>解析 write / replace 补丁，缺 search 的标记为 invalid</td></tr>
+    <tr><td>cleanReply()</td><td><span class="tag p">纯函数</span></td><td>洗掉协议标签、路径、文件名，只留下人话</td></tr>
+    <tr><td>runAgent()</td><td><span class="tag r">核心</span></td><td>跑完整一轮：读文件 → 打补丁 → 验收 → 收尾</td></tr>
+    <tr><td>loadModelConfig() / saveModelConfig() / isConfigured()</td><td><span class="tag g">工具</span></td><td>localStorage 读写与配置完整性判断</td></tr>
+  </table>
+
+  <h2 class="sec">上下游</h2>
+  <div class="rel">
+    <div class="box">
+      <h4>被谁调用</h4>
+      <div class="item">AiChatPanel.vue</div>
+      <div class="item">AiSettingsPanel.vue（配置与测试连接）</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h4>调用了谁</h4>
+      <div class="item">vfs：stageFile / canWrite / getEffectiveFile</div>
+      <div class="item">verifyGate：splitRequirements / judgeAudit / buildVerifyPrompt</div>
+    </div>
+  </div>
+
+  <div class="pager">
+    <button data-goto="overview"><span class="lbl">上一板块</span>← 总览</button>
+    <button data-goto="verify"><span class="lbl">下一板块</span>verifyGate.js →</button>
+  </div>
+</section>
+
+<!-- ================= verifyGate ================= -->
+<section class="panel" id="verify" hidden>
+  <div class="crumb">核心 JS · <b>2 / 4</b></div>
+  <h1 class="title"><code>verifyGate.js</code></h1>
+  <p class="lede">
+    把「改完要自查」从提示词里的一句建议，变成代码里的硬流程。模型说「都改好了」在这里完全不作数——
+    <strong>只有暂存区里真实发生的改动才算证据</strong>。整个文件是纯函数，不依赖 Vue / DOM，可以单独跑单测。
+  </p>
+  <div class="chips">
+    <span class="chip t">336 行</span>
+    <span class="chip">导出 6 个符号</span>
+    <span class="chip">零依赖</span>
+    <span class="chip p">纯函数</span>
+  </div>
+
+  <h2 class="sec">它要解决的三个真实问题</h2>
+  <div class="grid g3">
+    <div class="card">
+      <h3>模型跳过自查</h3>
+      <p>只靠提示词要求，模型经常直接省略。<br><b>对策：</b>代码强制追加一次验收请求，不回自查表这轮就作废。</p>
+    </div>
+    <div class="card">
+      <h3>只做一半就收尾</h3>
+      <p>一句话里有三件事，改完第一件就说「好了」。<br><b>对策：</b>先把原话拆成编号需求，一条不许漏。</p>
+    </div>
+    <div class="card">
+      <h3>谎报完成</h3>
+      <p>声称 done，其实片段没匹配上什么都没写。<br><b>对策：</b>拿 landed 清单对账，对不上直接打回。</p>
+    </div>
+  </div>
+
+  <h2 class="sec">关键机制</h2>
+
+  <div class="dive">
+    <div class="hd"><div class="no">1</div>
+      <h3>把用户原话拆成编号需求
+        <span class="sub">splitRequirements() · 第 39 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>四级切分，目标是「宁可拆细一点，也不能漏」：</p>
+      <ul>
+        <li><b>句级</b>：按 <code class="inl">。！？!?；;\n</code> 切开</li>
+        <li><b>剥前缀</b>：<code class="inl">1.</code> <code class="inl">①</code> <code class="inl">第1条</code> <code class="inl">-</code> 这类列表符号</li>
+        <li><b>剥承接词</b>：另外 / 还有 / 然后 / 同时 / 其次 / 最后…</li>
+        <li><b>一句话多动作</b>：命中两个以上「改成 / 加上 / 去掉 / 放大」等动作词且有逗号，就按逗号再拆</li>
+      </ul>
+      <p>默认最多 6 条，超出的合并到最后一条而不是丢掉——<b>模型看不到的部分，等于没要求过</b>。拆不出来时宁可整句交出去，也不切掉用户的后半句。</p>
+      <pre><span class="c">// 「侧边栏加星空，顺便按钮调大点」</span>
+[{ id: <span class="s">'R1'</span>, text: <span class="s">'侧边栏加星空'</span> },
+ { id: <span class="s">'R2'</span>, text: <span class="s">'顺便按钮调大点'</span> }]</pre>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">2</div>
+      <h3>三态归一：模型写的中文状态也得认
+        <span class="sub">normalizeStatus() · 第 102 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>模型可能写 <code class="inl">done</code>、<code class="inl">完成</code>、<code class="inl">✓</code>、<code class="inl">ok</code>，
+      也可能写 <code class="inl">部分</code>、<code class="inl">还没</code>、<code class="inl">✗</code>。全部收敛成三态：</p>
+      <ul>
+        <li><code class="inl">done</code> / <code class="inl">ask</code> / <code class="inl">pending</code></li>
+        <li>兜底规则偏保守：<b>带「未 / 没 / 缺 / 部分 / 无法 / 待」字样的一律算 pending</b></li>
+      </ul>
+      <p>这条兜底很关键——模型最爱写「基本完成」「大部分已改」，在这里统统不算通过。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">3</div>
+      <h3>解析自查表，容错到没有外壳也认
+        <span class="sub">parseSelfCheck() · 第 126 行</span></h3>
+    </div>
+    <div class="bd">
+      <pre>&lt;self_check&gt;
+  &lt;item req=<span class="s">"R1"</span> status=<span class="s">"done"</span> at=<span class="s">"/src/components/custom/Stars.vue"</span>&gt;加了星空粒子&lt;/item&gt;
+  &lt;item req=<span class="s">"R2"</span> status=<span class="s">"pending"</span>&gt;按钮尺寸还没动&lt;/item&gt;
+&lt;/self_check&gt;</pre>
+      <p>属性名允许 <code class="inl">req / requirement / id</code>、<code class="inl">status / state / s</code>、<code class="inl">at / file / path</code> 几种写法；
+      没写 <code class="inl">&lt;self_check&gt;</code> 外壳但出现了 <code class="inl">&lt;item&gt;</code> 也认。备注会剥掉 HTML 标签并截到 160 字。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">4</div>
+      <h3>六种判定码：每种都对应一个具体后果
+        <span class="sub">judgeAudit() · 第 172 行</span></h3>
+    </div>
+    <div class="bd">
+      <table class="tbl" style="margin:10px 0 4px">
+        <tr><th style="width:150px">判定码</th><th style="width:120px">触发条件</th><th>之后发生什么</th></tr>
+        <tr><td>NO_AUDIT</td><td>没有自查表</td><td>要求补交，不计通过</td></tr>
+        <tr><td>UNCOVERED</td><td>某条需求没出现在表里</td><td>列出漏掉的需求，打回</td></tr>
+        <tr><td>PENDING</td><td>有任一条不是 done</td><td><span class="tag a">打回 work 阶段继续改</span></td></tr>
+        <tr><td>NO_CHANGE</td><td>报了 done 但一处改动都没有</td><td><span class="tag a">打回 work 阶段</span></td></tr>
+        <tr><td>FALSE_EVIDENCE</td><td>说改在 X 页面，X 本轮没动</td><td>指出这一页没改，打回</td></tr>
+        <tr><td>HIDDEN_FAILURE</td><td>有改动没写进去却报全完成</td><td>打回，不许隐瞒</td></tr>
+        <tr><td>PASS</td><td>以上都通过</td><td>返回 asks 与 done 清单，收尾</td></tr>
+      </table>
+      <p><code class="inl">FALSE_EVIDENCE</code> 的核对方式有点意思：模型写的路径会做归一化，然后和 landed 列表双向 <code class="inl">endsWith</code> 比对，
+      所以写简写（<code class="inl">SideBar.vue</code>）也能对上，写错的页面则会被抓出来。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">5</div>
+      <h3>验收提示词：把「代码事实」摆在模型面前
+        <span class="sub">buildVerifyPrompt() · 第 268 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>它不做道德劝说，只做三件事：贴需求编号、贴真实改动（已落地 / 没写进去）、给死格式。</p>
+      <pre><span class="c">// 已落地：</span>
+- /src/components/custom/Stars.vue：整份重写，多 812 字符
+<span class="c">// 没写进去：</span>
+- /src/components/SideBar.vue：search 片段未找到
+
+<span class="c">// 六条硬性规则，最后三条最要紧：</span>
+3) 写 done 时必须用 at 指出这一轮真正改动的文件，系统会核对
+4) 声称 done 却没有对应改动，这一轮不算完成
+5) 确实做不到，就如实写 pending / ask，<span class="k">绝对不许谎报 done</span></pre>
+      <p>被打回重试时，提示词开头会带「第 N 次 · 上一版被打回」和具体原因（<code class="inl">NO_AUDIT</code> 会明确要求这次必须带自查表，<code class="inl">UNCOVERED</code> 会把漏掉的需求原文列出来）。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">6</div>
+      <h3>给用户看的那句话，要把路径和文件名洗掉
+        <span class="sub">plainNote() · 第 323 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>自查备注是写给代码判定用的，不能原样漏到用户眼前。这个函数把 <code class="inl">/src/xxx.vue</code> 换成「相关页面」、
+      把 <code class="inl">SideBar.vue</code> 换成「页面文件」、剥掉代码块和标签。</p>
+      <p>长度保护只做一层兜底：超过 400 字才截。太早截会把「为什么没做到」的说明掐掉，用户看到的就是「说到一半变成省略号」。</p>
+    </div>
+  </div>
+
+  <h2 class="sec">导出清单</h2>
+  <table class="tbl">
+    <tr><th style="width:180px">符号</th><th>作用</th></tr>
+    <tr><td>splitRequirements()</td><td>原话 → 编号需求数组，最多 6 条，超出合并</td></tr>
+    <tr><td>normalizeStatus()</td><td>各种中英文状态写法 → done / ask / pending</td></tr>
+    <tr><td>parseSelfCheck()</td><td>解析 &lt;self_check&gt; → {found, items, raw}</td></tr>
+    <tr><td>judgeAudit()</td><td>对账并给出判定码，决定打回还是放行</td></tr>
+    <tr><td>buildVerifyPrompt()</td><td>生成验收指令（需求 + 事实 + 格式 + 规则）</td></tr>
+    <tr><td>plainNote()</td><td>把备注洗成能直接给用户看的一句话</td></tr>
+  </table>
+
+  <h2 class="sec">上下游</h2>
+  <div class="rel">
+    <div class="box">
+      <h4>被谁调用</h4>
+      <div class="item">llmClient.runAgent（拆需求 / 判合格 / 生成提示词）</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h4>调用了谁</h4>
+      <div class="item">无。纯函数叶子节点，可独立单测</div>
+    </div>
+  </div>
+
+  <div class="pager">
+    <button data-goto="llm"><span class="lbl">上一板块</span>← llmClient.js</button>
+    <button data-goto="vfs"><span class="lbl">下一板块</span>vfs.js →</button>
+  </div>
+</section>
+
+<!-- ================= vfs ================= -->
+<section class="panel" id="vfs" hidden>
+  <div class="crumb">核心 JS · <b>3 / 4</b></div>
+  <h1 class="title"><code>vfs.js</code></h1>
+  <p class="lede">
+    AI 能读写的「前端源码」唯一入口，同时也是整个系统的<strong>权限中心</strong>。
+    它维护四层状态、一条写入闸门、一套按用户隔离的缓存，还顺手把「哪些组件真的被改了」算成依赖图交给编译器。
+  </p>
+  <div class="chips">
+    <span class="chip k">951 行</span>
+    <span class="chip">导出 25+ 符号</span>
+    <span class="chip">localStorage + IndexedDB</span>
+    <span class="chip t">零后端依赖</span>
+  </div>
+
+  <h2 class="sec">安全边界：四道物理隔离</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>① 基线只来自构建期</h3>
+      <p><code class="inl">import.meta.glob('/src/**/*.{vue,js,css}', { query:'?raw', eager:true })</code><br><br>
+      物理上就只有 frontend/src 下的前端源码，不含任何 Java / SQL / 配置，也没有任何后端读取接口。</p>
+    </div>
+    <div class="card">
+      <h3>② 助手自身代码不在基线内</h3>
+      <p>加载时跳过 <code class="inl">/src/ai/</code>，写入时也直接拒绝。<br><br>
+      原因很实际：AI 把自己改坏之后没法自举修复，只能清缓存重来。</p>
+    </div>
+    <div class="card">
+      <h3>③ 启动链路运行时锁定</h3>
+      <p><code class="inl">RUNTIME_LOCKED</code>：main.js / App.vue / router/index.js。<br><br>
+      这三个文件在页面启动时就执行完了，运行时替换不会生效——读了可以，改了纯属自欺欺人。</p>
+    </div>
+    <div class="card">
+      <h3>④ 全站单例永远只读</h3>
+      <p><code class="inl">CORE_PATHS</code>：store/user.js、api/request.js、api/notifySocket.js。<br><br>
+      改写登录态或请求链路会让整个应用处于不可预测状态，代价远大于收益。</p>
+    </div>
+  </div>
+
+  <h2 class="sec">关键机制</h2>
+
+  <div class="dive">
+    <div class="hd"><div class="no">1</div>
+      <h3>四层状态：为什么不能只有「原始」和「已改」
+        <span class="sub">vfsState · 第 63 行</span></h3>
+    </div>
+    <div class="bd">
+      <table class="tbl" style="margin:8px 0 12px">
+        <tr><th style="width:130px">层</th><th style="width:190px">存放位置</th><th>存在意义</th></tr>
+        <tr><td>Baseline</td><td>构建期快照（内存）</td><td>出厂代码，只读，也是所有回滚的终点</td></tr>
+        <tr><td>Staged</td><td>内存</td><td>AI 刚生成、用户还没点保存。<b>此时页面不变</b></td></tr>
+        <tr><td>Saved</td><td>localStorage + IndexedDB</td><td>刷新后依然生效的覆盖层</td></tr>
+        <tr><td>Preview</td><td>内存</td><td>「预览效果」：临时让未保存的改动先上屏</td></tr>
+        <tr><td>History</td><td>localStorage，最多 10 步</td><td>每次保存前压栈，支持连续撤销</td></tr>
+      </table>
+      <p>读取优先级写死在一个函数里，避免各处自行拼装：</p>
+      <pre><span class="k">export function</span> <span class="f">getEffectiveFile</span>(path) {
+    <span class="k">if</span> (isCorePath(p)) <span class="k">return</span> BASELINE[p] || <span class="s">''</span>        <span class="c">// 核心模块永远走原生</span>
+    <span class="k">if</span> (preview 里有 p) <span class="k">return</span> vfsState.preview[p]  <span class="c">// 预览优先</span>
+    <span class="k">if</span> (ov &amp;&amp; ov.enabled !== <span class="k">false</span>) <span class="k">return</span> ov.content
+    <span class="k">return</span> BASELINE[p] || <span class="s">''</span>                     <span class="c">// 兜底：出厂代码</span>
+}</pre>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">2</div>
+      <h3>写入闸门：AI 和备份导入都得过同一道门
+        <span class="sub">canWrite() · 第 296 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>按顺序五道检查，任何一道不通过就带着<strong>给用户看的中文原因</strong>返回：</p>
+      <ul>
+        <li>必须 <code class="inl">/src/</code> 开头 —— 「只允许修改 frontend/src 下的前端源码」</li>
+        <li>不能是 <code class="inl">/src/ai/</code> —— 「助手自身代码受保护，避免改坏后无法恢复」</li>
+        <li>不能在 <code class="inl">RUNTIME_LOCKED</code> 里 —— 「启动链路文件运行时锁定」</li>
+        <li>必须在基线白名单内，<b>或者</b>是 <code class="inl">/src/components/custom/</code> 下的新组件</li>
+        <li>不能是 <code class="inl">CORE_PATHS</code> —— 「账号与接口等底层模块受保护」</li>
+      </ul>
+      <p>注意第 4 条是唯一开口：允许在 <code class="inl">/src/components/custom/</code> 下新建 <code class="inl">.vue / .js / .css</code>。
+      这条口子配合提示词里的「原子化组件规范」，才让每个动效都能在面板上独立开关。</p>
+      <p>另外还有单文件体积上限 <code class="inl">MAX_FILE_BYTES = 400KB</code>，超了直接拒绝写入。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">3</div>
+      <h3>按登录身份做命名空间隔离
+        <span class="sub">keyOf() · 第 131 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>所有持久化键都带用户名后缀：</p>
+      <pre>ai_vfs_overrides_v1::<span class="k">alice</span>
+ai_vfs_history_v1::<span class="k">alice</span>
+ai_vfs_saved_at_v1::<span class="k">alice</span></pre>
+      <p>同一浏览器切换账号调试时，各自的源码缓存互不干扰。未登录时命名空间为空字符串——
+      <b>助手整体停用，也不写入任何持久化数据</b>。这就是界面上那层登录遮罩存在的原因。
+      用户名会做 <code class="inl">sanitize</code>（转小写、非单词字符替换下划线、截 40 字符），防止键名被注入奇怪内容。</p>
+      <p><code class="inl">syncScope()</code> 在路由切换 / 登录登出后调用，身份变了就整体换一套缓存并把 <code class="inl">vfsVersion</code> +1，触发运行时重编译。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">4</div>
+      <h3>保存链路：先压历史，再写覆盖，最后热更新
+        <span class="sub">saveStaged() · 第 385 行</span></h3>
+    </div>
+    <div class="bd">
+      <pre><span class="f">saveStaged</span>():
+  1. 逐条过 canWrite，被拒的进 failed 而不是整体失败（能保存几条算几条）
+  2. pushHistory(snapshotOf(accepted))        <span class="c">// 最多保留 10 步</span>
+  3. 写 overrides[p] = { content, savedAt, enabled:true, baseHash }
+  4. delete staged[p]，清空 preview
+  5. persistOverrides()  → localStorage 与 IndexedDB 双写
+  6. vfsVersion.value += <span class="n">1</span>   <span class="c">// 编译器与 UI 都监听这个值</span></pre>
+      <p>返回值是结构化的 <code class="inl">{ok, saved[], failed[]}</code>，界面可以精确提示「哪几个文件没保存成功、为什么」。</p>
+      <p><code class="inl">baseHash</code> 是保存时记下的「当时官方源码哈希」。列表里靠它检测官方版本有没有升级过，升级了就在卡片上打「有更新」标记。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">5</div>
+      <h3>IndexedDB 兜底：Vue 的 Proxy 不能直接存
+        <span class="sub">idbPut() · 第 574 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>localStorage 有 5MB 上限，也可能被用户一键清空。所以再写一份到 IndexedDB，
+      启动时异步比对 <code class="inl">updatedAt</code>，IndexedDB 更新就恢复回来。</p>
+      <p>这里有个容易踩的坑，代码里专门加了注释：</p>
+      <pre><span class="c">// 必须转成纯对象：IndexedDB 的结构化克隆不接受 Vue 的 reactive Proxy</span>
+<span class="k">const</span> plain = JSON.parse(JSON.stringify({ overrides, history, updatedAt }))</pre>
+      <p>不这么转，<code class="inl">put()</code> 会直接抛 <code class="inl">DataCloneError</code>，而且因为被 catch 吞掉，表现是「备份悄无声息地从未成功过」。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">6</div>
+      <h3>依赖图：判断「这个组件到底要不要重新编译」
+        <span class="sub">hasOverrideInGraph() · 第 529 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>用户改了 <code class="inl">custom/Stars.vue</code>，那 <code class="inl">SideBar.vue</code> 也算「受影响」——因为它 import 了 Stars。
+      如果只判断文件自身，父组件不会重编，页面上就永远是旧子组件。</p>
+      <ul>
+        <li><code class="inl">projectDeps()</code>：正则抽 import，只算项目内相对路径，跳过 .css</li>
+        <li><code class="inl">resolveSpecifier()</code>：把 <code class="inl">@/</code>、<code class="inl">./</code> 解析成 VFS 路径，依次试 <code class="inl">.js / .vue / /index.js</code></li>
+        <li><code class="inl">hasOverrideInGraph()</code>：带 <code class="inl">seen</code> 集合防环的深度遍历，结果按 <code class="inl">vfsVersion</code> 缓存</li>
+      </ul>
+      <p>结论只有两种：图里有改动 → 交给浏览器编译；没有 → 直接用 Vite 预编译产物，<b>零编译开销</b>。这是首屏不卡的关键。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">7</div>
+      <h3>给「组件存档与开关」面板供数据
+        <span class="sub">listArchivedComponents() · 第 908 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>面板上每张卡片的信息都从这里来：中文名（<code class="inl">COMPONENT_LABELS</code> 预设）、
+      用途说明、是否启用、保存时间、官方是否升级过。</p>
+      <p>用途说明有个讨巧的实现：优先用预设文案，没有就从源码里依次抓 HTML 注释 → JSDoc → 单行注释；
+      全抓不到再按<strong>文件名语义</strong>推断（含 star 就是星空、meteor 就是流星、sakura 就是樱花）。
+      这样 AI 新写的组件即使忘了写注释，面板上也不会显示成一串英文文件名。</p>
+      <p>配套 <code class="inl">toggleOverride()</code> / <code class="inl">toggleAllOverrides()</code> 只改 <code class="inl">enabled</code> 标记而不删内容，
+      所以关掉再打开，代码还在。</p>
+    </div>
+  </div>
+
+  <h2 class="sec">导出清单（按用途分组）</h2>
+  <table class="tbl">
+    <tr><th style="width:200px">符号</th><th>作用</th></tr>
+    <tr><td>vfsState / vfsVersion</td><td>全局状态与版本号；版本一变，编译器和 UI 一起刷新</td></tr>
+    <tr><td>RUNTIME_LOCKED</td><td>启动链路只读清单</td></tr>
+    <tr><td>normalizePath()</td><td>折叠 <code class="inl">..</code>，越界返回空串，从根上杜绝读到 src 之外</td></tr>
+    <tr><td>baselineOf() / listBaselineFiles()</td><td>取出厂源码 / 取对 AI 可见的文件清单</td></tr>
+    <tr><td>getEffectiveFile()</td><td>页面实际渲染用的源码（预览 &gt; 已保存 &gt; 基线）</td></tr>
+    <tr><td>canWrite()</td><td>统一写入闸门</td></tr>
+    <tr><td>stageFile() / clearStaged()</td><td>写暂存区 / 清空暂存与预览</td></tr>
+    <tr><td>saveStaged()</td><td>暂存 → 已保存，压历史并热更新</td></tr>
+    <tr><td>undoLastSave() / resetToDefault()</td><td>撤销上一次保存 / 回滚到出厂（都可连续、都先压历史）</td></tr>
+    <tr><td>startPreview() / stopPreview() / isPreviewing()</td><td>未保存改动的实时预览</td></tr>
+    <tr><td>hasOverrideInGraph() / resolveSpecifier()</td><td>依赖图判断与 import 说明符解析</td></tr>
+    <tr><td>syncScope()</td><td>身份切换（登录 / 登出 / 切账号）时整体换缓存</td></tr>
+    <tr><td>exportBundle() / importBundle()</td><td>缓存备份导出与导入（<b>不含 API Key</b>），支持跨用户搬前端</td></tr>
+    <tr><td>listArchivedComponents() / toggleOverride() / toggleAllOverrides()</td><td>组件存档面板的数据与开关</td></tr>
+    <tr><td>fastHash()</td><td>djb2 变体，用于 baseHash 与编译缓存 key</td></tr>
+    <tr><td>saveOrbPosition() / loadOrbPosition()</td><td>悬浮球拖动位置记忆</td></tr>
+  </table>
+
+  <h2 class="sec">上下游</h2>
+  <div class="rel">
+    <div class="box">
+      <h4>被谁调用</h4>
+      <div class="item">llmClient（读文件 / 写入 / 闸门）</div>
+      <div class="item">runtimeLoader（取源码 / 依赖图 / 回滚）</div>
+      <div class="item">全部 AI 界面组件</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h4>调用了谁</h4>
+      <div class="item">vue 的 reactive / ref</div>
+      <div class="item">localStorage / IndexedDB</div>
+      <div class="item">Vite 的 import.meta.glob</div>
+    </div>
+  </div>
+
+  <div class="pager">
+    <button data-goto="verify"><span class="lbl">上一板块</span>← verifyGate.js</button>
+    <button data-goto="runtime"><span class="lbl">下一板块</span>runtimeLoader.js →</button>
+  </div>
+</section>
+
+<!-- ================= runtimeLoader ================= -->
+<section class="panel" id="runtime" hidden>
+  <div class="crumb">核心 JS · <b>4 / 4</b></div>
+  <h1 class="title"><code>runtimeLoader.js</code></h1>
+  <p class="lede">
+    把「存在浏览器里的源码字符串」变成真正能跑的 Vue 组件。它用 <code class="inl">@vue/compiler-sfc</code> 的
+    <strong>浏览器构建</strong>在内存里完成编译，再用错误边界把出错的组件包起来——一个组件炸了，整页不能白屏。
+  </p>
+  <div class="chips">
+    <span class="chip" style="color:#8d5a11;background:var(--amber-soft);border-color:#f2e2c6">618 行</span>
+    <span class="chip">导出 3 个符号</span>
+    <span class="chip">@vue/compiler-sfc</span>
+    <span class="chip t">按需加载</span>
+  </div>
+
+  <h2 class="sec">关键机制</h2>
+
+  <div class="dive">
+    <div class="hd"><div class="no">1</div>
+      <h3>没改动就不编译：首屏零开销
+        <span class="sub">resolveComponent() · 第 270 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>两套实现并排放着：</p>
+      <ul>
+        <li><code class="inl">NATIVE_COMPONENTS</code>：<code class="inl">import.meta.glob('/src/**/*.vue', { eager:true })</code>，Vite 预编译好的组件</li>
+        <li><code class="inl">compileComponent()</code>：把缓存里的源码现场编译成组件</li>
+      </ul>
+      <p>入口处先问一句 <code class="inl">hasOverrideInGraph(p)</code>：<b>图和它自己都没被改过，直接用原生组件返回</b>，连编译器模块都不下载。
+      编译器本身也是懒加载的（<code class="inl">loadCompiler()</code>），绝大多数用户永远触发不到那个 chunk。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">2</div>
+      <h3>单例桥接：绝不产生第二份登录态
+        <span class="sub">BARE_MODULES / CORE_MODULES · 第 35 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>缓存代码里写着 <code class="inl">import { request } from '../api/request'</code>、<code class="inl">useRouter()</code>，
+      但它们必须接到<strong>主应用已经初始化过的那个实例</strong>上。否则会出现两份 userStore、两条 WebSocket、两套请求拦截器——
+      登录状态不同步，消息收到两次。</p>
+      <pre><span class="k">const</span> BARE_MODULES = { <span class="s">'vue'</span>: VueModule, <span class="s">'vue-router'</span>: VueRouterModule }
+
+<span class="k">const</span> CORE_MODULES = {
+    <span class="s">'/src/store/user.js'</span>: UserStoreModule,
+    <span class="s">'/src/api/request.js'</span>: RequestModule,
+    <span class="s">'/src/api/notifySocket.js'</span>: NotifySocketModule
+}</pre>
+      <p>这三个路径和 vfs 的 <code class="inl">CORE_PATHS</code> 是同一组——那边禁止改写，这边强制复用。两边一起把单例守住了。
+      <code class="inl">hls.js</code> 单独处理成懒加载，和观看页原本的加载方式保持一致，避免被静态打进主 chunk。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">3</div>
+      <h3>ESM → 普通函数：不用 eval，用 new Function
+        <span class="sub">extractImports / buildInjections / wrapModule · 第 92～197 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>浏览器里没法直接执行一段带 import 的字符串，所以分三步改造：</p>
+      <ul>
+        <li><b>抽走 import</b>：正则把 <code class="inl">import … from 'x'</code> 和副作用 import 剥掉，记下 <code class="inl">{clause, source}</code></li>
+        <li><b>生成注入</b>：<code class="inl">const {ref, computed} = __deps["vue"]</code>；默认导入会自动取 <code class="inl">.default</code>；
+            支持 <code class="inl">* as ns</code> 和 <code class="inl">a as b</code> 重命名</li>
+        <li><b>改写 export</b>：<code class="inl">export default</code> → <code class="inl">const __sfc__</code>，
+            <code class="inl">export const foo</code> → 记录后去掉关键字，最后 <code class="inl">return { foo, default: __default__ }</code></li>
+      </ul>
+      <pre><span class="c">// 三种模式共用一套包装</span>
+mode = <span class="s">'vue'</span>    → <span class="k">return</span> __sfc__        <span class="c">// SFC 组件对象</span>
+mode = <span class="s">'js'</span>     → <span class="k">return</span> { named… }    <span class="c">// 普通模块命名空间</span>
+mode = <span class="s">'render'</span> → <span class="k">return</span> render          <span class="c">// 模板编译出的 render 函数</span>
+
+<span class="k">const</span> factory = <span class="k">new</span> Function(<span class="s">'__deps'</span>, wrapped)
+<span class="k">return</span> factory(deps)</pre>
+      <p>用 <code class="inl">new Function</code> 而不是 <code class="inl">eval</code>：函数体在独立作用域里，不污染当前闭包；语法错误也能在 <code class="inl">new Function</code> 那一步就抛出，便于包装成「脚本语法错误：…」。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">4</div>
+      <h3>SFC 编译流水线
+        <span class="sub">compileComponent() · 第 339 行</span></h3>
+    </div>
+    <div class="bd">
+      <pre>sfc.parse(source)
+  ├─ compileScript({ genDefaultAs: <span class="s">'__sfc__'</span>, inlineTemplate })
+  ├─ compileTemplate({ compilerOptions: { scopeId } })   <span class="c">// 非 setup 时单独编</span>
+  └─ compileStyleAsync({ scoped })                        <span class="c">// 注入 &lt;style data-vfs-sfc&gt;</span>
+
+id = <span class="s">`data-v-${hash(path)}`</span>    <span class="c">// 作用域 id 按路径固定，多次编译不漂移</span></pre>
+      <p>几个值得注意的判断：</p>
+      <ul>
+        <li><code class="inl">&lt;script setup&gt;</code> 时用 <code class="inl">inlineTemplate: true</code> 一次编完，性能更好</li>
+        <li>只有 template 没有 script 时，补一个 <code class="inl">const __sfc__ = {}</code> 再挂 render</li>
+        <li>遇到 <code class="inl">&lt;style lang="scss"&gt;</code> 直接报错——浏览器端没装预处理器，这是明确的能力边界</li>
+        <li>编译失败时给错误对象挂 <code class="inl">e.vfsPath = path</code>。<b>父组件可能因子组件报错而整体失败</b>，不标记的话错误卡片会指向没改过的父组件，「回滚默认」就打在错的地方了</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">5</div>
+      <h3>缓存必须跟着版本走
+        <span class="sub">ensureCacheVersion() · 第 263 行</span></h3>
+    </div>
+    <div class="bd">
+      <pre>cacheKey = <span class="s">`${path}::${hash(source)}`</span>
+
+vfsVersion 一变 → 整体 clear()，只重编受影响的组件图</pre>
+      <p>为什么不能只按内容哈希缓存？因为<b>父组件编译时会把子组件的解析结果一起固定下来</b>。
+      如果子组件保存后继续复用旧的父组件模块，页面会一直显示旧子组件——表现就是「保存了但没变化」。
+      整体清空看着粗暴，但只发生在保存 / 撤销这种低频操作上，代价可以接受。</p>
+      <p><code class="inl">compilingStack</code> 是另一个细节：记录正在编译的路径，遇到循环 import 就退回原生实现或空组件，避免无限递归直接爆栈。</p>
+    </div>
+  </div>
+
+  <div class="dive">
+    <div class="hd"><div class="no">6</div>
+      <h3>错误边界：一个组件炸了，不能整页白屏
+        <span class="sub">withVfsComponent() · 第 563 行</span></h3>
+    </div>
+    <div class="bd">
+      <p>把路由组件包一层壳，内部有三个状态：正常渲染编译结果、编译中显示提示、出错显示错误卡片。</p>
+      <ul>
+        <li><code class="inl">onErrorCaptured</code> 接住渲染期异常，返回 <code class="inl">false</code> 阻止继续冒泡</li>
+        <li>编译出错也会被 catch 到一个 <code class="inl">error</code> ref，同样落到错误卡片</li>
+        <li>用 <code class="inl">token</code> 自增做竞态保护：快速连续保存时，只有最后一次的编译结果会被采用</li>
+      </ul>
+      <p>错误卡<b>不只是一句道歉</b>，它给两个出口：「撤销这次改动」调 <code class="inl">undoLastSave()</code>，「全部还原」调
+      <code class="inl">resetToDefault([path])</code>，操作结果通过 <code class="inl">ai-vfs-toast</code> 自定义事件冒泡到界面上。</p>
+      <p>还有一条容易被忽略的分支：被用户取消勾选的自定义组件（没有官方基线的），返回一个 <code class="inl">render: () =&gt; null</code> 的空组件，
+      而不是抛错——所以关掉某个动效，宿主页面不会跟着崩。</p>
+    </div>
+  </div>
+
+  <h2 class="sec">能力边界</h2>
+  <table class="tbl">
+    <tr><th style="width:220px">限制</th><th>原因</th></tr>
+    <tr><td>不能 import 新 npm 包</td><td>浏览器端没有模块解析与下载链路，只有 vue / vue-router / hls.js 这几个白名单</td></tr>
+    <tr><td>不支持 &lt;style lang="scss"&gt;</td><td>compiler-sfc 浏览器构建不带预处理器</td></tr>
+    <tr><td>不能改 main.js / App.vue / router</td><td>启动链路已经执行完毕，运行时替换不生效</td></tr>
+    <tr><td>不能改 /src/ai/**</td><td>助手自身代码不在基线内，改坏后无法自举</td></tr>
+  </table>
+
+  <h2 class="sec">导出清单</h2>
+  <table class="tbl">
+    <tr><th style="width:200px">符号</th><th>作用</th></tr>
+    <tr><td>compileComponent()</td><td>编译（或取缓存）一个 SFC，返回 Vue 组件对象</td></tr>
+    <tr><td>withVfsComponent()</td><td>包装路由组件：有覆盖就编译，无覆盖走原生，异常走错误卡片</td></tr>
+    <tr><td>initVfsStyles()</td><td>启动时注入缓存里的全局样式，并监听版本变化同步</td></tr>
+  </table>
+
+  <h2 class="sec">上下游</h2>
+  <div class="rel">
+    <div class="box">
+      <h4>被谁调用</h4>
+      <div class="item">App.vue（withVfsComponent 包路由视图）</div>
+      <div class="item">main.js（initVfsStyles 初始化样式）</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h4>调用了谁</h4>
+      <div class="item">vfs：getEffectiveFile / hasOverrideInGraph / 回滚</div>
+      <div class="item">@vue/compiler-sfc（动态 import）</div>
+      <div class="item">主应用的 vue / vue-router / 三个单例模块</div>
+    </div>
+  </div>
+
+  <div class="pager">
+    <button data-goto="vfs"><span class="lbl">上一板块</span>← vfs.js</button>
+    <button data-goto="ui"><span class="lbl">下一板块</span>界面层 →</button>
+  </div>
+</section>
+
+<!-- ================= UI ================= -->
+<section class="panel" id="ui" hidden>
+  <div class="crumb">附录 · <b>界面层</b></div>
+  <h1 class="title">谁在调用上面这些模块</h1>
+  <p class="lede">
+    6 个 <code class="inl">.vue</code> 组件共 4086 行，全部是 <code class="inl">&lt;script setup&gt;</code> + 原生 CSS，没有 TypeScript、没有 UI 框架。
+    它们本身不含业务逻辑，只负责把上面四个模块的能力暴露给用户。
+  </p>
+  <div class="chips">
+    <span class="chip k">6 个组件</span>
+    <span class="chip">4086 行</span>
+    <span class="chip">&lt;script setup&gt;</span>
+    <span class="chip t">无 UI 框架</span>
+  </div>
+
+  <h2 class="sec">组件分工</h2>
+  <table class="tbl">
+    <tr><th style="width:210px">文件</th><th style="width:70px">行数</th><th>职责</th></tr>
+    <tr>
+      <td>AiAssistantWidget.vue</td><td>884</td>
+      <td class="mid">悬浮球与面板容器。管理展开/收起、拖动位置（存 <code class="inl">ai_orb_pos_v1</code>）、徽章上显示当前生效的覆盖文件数；三个子面板都挂在它下面</td>
+    </tr>
+    <tr>
+      <td>AiChatPanel.vue</td><td>1352</td>
+      <td class="mid">对话主面板，也是唯一的调度入口。调 <code class="inl">buildSystemPrompt</code> 组上下文、<code class="inl">runAgent</code> 跑循环，再把 <code class="inl">delta / patch / verify</code> 三类事件渲染成流式文字、改动卡片和验收状态</td>
+    </tr>
+    <tr>
+      <td>AiComponentsPanel.vue</td><td>569</td>
+      <td class="mid">组件存档与开关面板。数据全部来自 <code class="inl">listArchivedComponents()</code>，一张卡片一个组件，可单独勾选、可全部开关</td>
+    </tr>
+    <tr>
+      <td>AiLockScreen.vue</td><td>490</td>
+      <td class="mid">未登录遮罩。因为 vfs 没有登录身份就没有命名空间，这里不是「建议登录」而是硬拦截</td>
+    </tr>
+    <tr>
+      <td>AiSettingsPanel.vue</td><td>443</td>
+      <td class="mid">模型配置面板：baseUrl / Key / 模型名、预设一键填充、测试连接，以及缓存备份的导入导出</td>
+    </tr>
+    <tr>
+      <td>AiWorking.vue</td><td>348</td>
+      <td class="mid">处理中的动效与阶段提示（「正在读取文件」「正在验收」「已打回重做」），把 Agent 循环的内部状态翻译成人话</td>
+    </tr>
+    <tr>
+      <td>ai-ui.css</td><td>166</td>
+      <td class="mid">共用样式。深色霓虹风，和站点主视觉一致</td>
+    </tr>
+  </table>
+
+  <h2 class="sec">一次对话事件怎么变成界面</h2>
+  <div class="flow">
+    <div class="step">
+      <div class="rail"><div class="pin">1</div></div>
+      <div class="body">
+        <div class="t">用户回车</div>
+        <div class="d">AiChatPanel 把消息 push 进 messages，调 <code class="inl">runAgent({ messages, systemPrompt, onEvent })</code>。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">2</div></div>
+      <div class="body">
+        <div class="t"><code class="inl">type: 'delta'</code></div>
+        <div class="d">逐字追加到当前气泡。此时协议标签还在文本里，先不渲染。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">3</div></div>
+      <div class="body">
+        <div class="t"><code class="inl">type: 'read'</code> / <code class="inl">'notice'</code> / <code class="inl">'resume'</code></div>
+        <div class="d">显示「正在读取文件」「有 2 处改动未写入，正在重试」「输出被截断，已自动续写」。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">4</div></div>
+      <div class="body">
+        <div class="t"><code class="inl">type: 'patch'</code></div>
+        <div class="d">渲染改动卡片：哪个文件、整份重写还是局部替换、成功还是失败、失败原因。失败的卡片红色，成功的绿色。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">5</div></div>
+      <div class="body">
+        <div class="t"><code class="inl">type: 'verify'</code></div>
+        <div class="d"><code class="inl">start → retry → pass / fail</code>。retry 会带上判定码和原因，用户能看到「因为有一条没落地，正在打回重做」。</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="rail"><div class="pin">6</div></div>
+      <div class="body">
+        <div class="t">最终 reply</div>
+        <div class="d"><code class="inl">runAgent</code> 返回 <code class="inl">{ reply, verified, incomplete }</code>。文字已经过 <code class="inl">cleanReply</code> 洗过，不含标签、路径和文件名。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">
+    <div><b>设计上的一致性原则：</b>用户从头到尾看不到源码、文件路径、组件名。界面上只出现「哪个页面变成了什么样」和「哪一条还没做到」。这是 <code class="inl">cleanReply</code> 与 <code class="inl">plainNote</code> 两个函数存在的唯一理由。</div>
+  </div>
+
+  <div class="pager">
+    <button data-goto="runtime"><span class="lbl">上一板块</span>← runtimeLoader.js</button>
+    <button data-goto="overview"><span class="lbl">回到开头</span>总览 →</button>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function () {
+  var ORDER = ['overview', 'llm', 'verify', 'vfs', 'runtime', 'ui'];
+  var panels = document.querySelectorAll('.panel');
+  var navBtns = document.querySelectorAll('#nav button');
+
+  function show(id, pushHash) {
+    if (ORDER.indexOf(id) < 0) id = 'overview';
+    panels.forEach(function (p) { p.hidden = p.id !== id; });
+    navBtns.forEach(function (b) {
+      b.classList.toggle('on', b.dataset.goto === id);
+    });
+    if (pushHash) {
+      if (location.hash !== '#' + id) {
+        history.replaceState(null, '', '#' + id);
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    var active = document.querySelector('#nav button.on');
+    if (active && window.innerWidth <= 980) {
+      active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var trigger = e.target.closest('[data-goto]');
+    if (!trigger) return;
+    e.preventDefault();
+    show(trigger.dataset.goto, true);
+  });
+
+  window.addEventListener('hashchange', function () {
+    show((location.hash || '#overview').slice(1), false);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { show('overview', true); return; }
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    var cur = (location.hash || '#overview').slice(1);
+    var i = ORDER.indexOf(cur);
+    if (e.key === 'ArrowRight' && i > -1 && i < ORDER.length - 1) {
+      show(ORDER[i + 1], true);
+    } else if (e.key === 'ArrowLeft' && i > 0) {
+      show(ORDER[i - 1], true);
+    }
+  });
+
+  show((location.hash || '#overview').slice(1), false);
+})();
+</script>
+</body>
+</html>

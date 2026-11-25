@@ -1,0 +1,35 @@
+name: animation-website
+
+# =============================================================
+# 阿里云学生机（2C2G / 1M 带宽）上线用覆盖文件
+#
+# 与 docker-compose.yml 叠加使用，作用：
+#   1) 不在服务器上编译（2G 内存跑 Maven/npm 构建极易 OOM），
+#      直接拉本地构建好并推到 ACR 的镜像
+#   2) 生产堆内存收紧、日志滚动
+#
+# 服务器上执行：
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build
+#
+# 注意：这里只额外追加了一个备用端口（WEB_PORT_ALT），不要重复声明同一个宿主端口，
+# compose 对 ports 是"拼接"而不是"覆盖"，重复声明会导致端口被占用的报错。
+# 主入口端口仍由 docker-compose.yml 里的 ${WEB_PORT} 决定。
+# =============================================================
+
+services:
+  backend:
+    image: ${REGISTRY:?请在 .env 设置 REGISTRY}/animation-backend:${TAG:-latest}
+    environment:
+      # 2C2G：堆定死 512m，给 MySQL 和系统留余量（Dockerfile 里是按容器比例算的）
+      JAVA_OPTS: "-Xms256m -Xmx512m -XX:+UseSerialGC -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8"
+    mem_limit: 640m
+
+  frontend:
+    image: ${REGISTRY:?请在 .env 设置 REGISTRY}/animation-frontend:${TAG:-latest}
+    # 第二个入口：部分手机浏览器（夸克、Edge）会把 http://纯IP 强制升级成 https，
+    # 而本机没有 443 监听，就会表现为"打不开"。带端口的地址不会被强升，
+    # 所以额外开一个非标端口做备用入口，两个地址指向同一个 nginx。
+    # 注意：若 .env 里 WEB_PORT 已设为 8081，请把 WEB_PORT_ALT 改成 8082 或删掉这两行。
+    ports:
+      - "${WEB_PORT_ALT:-8081}:80"

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background:#fff; }
+  #canvas { width: 1440px; padding: 28px 34px 24px; background:#fff; position:relative; }
+  .title { font-size: 26px; font-weight: 700; color:#1f2d3d; text-align:center; letter-spacing:2px; margin-bottom:6px;}
+  .subtitle { font-size:13px; color:#8a94a6; text-align:center; margin-bottom:18px; letter-spacing:.5px;}
+  .band { position:relative; border:1px solid #dbe3f0; border-radius:12px; padding:14px 16px 14px 96px; margin-bottom:0; background:#f7f9fe;}
+  .band + .band { margin-top: 34px; }
+  .band-label { position:absolute; left:0; top:0; bottom:0; width:80px; display:flex; align-items:center; justify-content:center;
+                writing-mode: vertical-rl; letter-spacing:6px; font-size:15px; font-weight:700; color:#3f5a8a;
+                background:#e8eefc; border-radius:11px 0 0 11px; border-right:1px solid #dbe3f0;}
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .chip { flex:1; min-width:0; background:#fff; border:1px solid #ccd8ee; border-radius:8px; padding:10px 8px; text-align:center;
+          font-size:14px; font-weight:600; color:#26456f; line-height:1.35; }
+  .chip small { display:block; font-size:11px; font-weight:400; color:#8a94a6; margin-top:3px; letter-spacing:0;}
+  .chip.accent { border-color:#a99ff0; background:#f6f4ff; color:#4b3fb5; }
+  .chip.dark { border-color:#9fb4d8; background:#eef3fc; color:#26456f;}
+  .row + .row { margin-top:10px; }
+  .arrow { position:absolute; left:50%; transform:translateX(-50%); height:34px; width:2px; background:#9aa8c2; }
+  .arrow::after { content:''; position:absolute; left:-5px; bottom:-1px; border-left:6px solid transparent; border-right:6px solid transparent; border-top:8px solid #9aa8c2;}
+  .arrow span { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:11.5px; color:#6b7a94; white-space:nowrap; background:#fff; padding:0 4px;}
+  .ext { position:absolute; right:-2px; top:0; width:0; }
+  .note { margin-top:16px; font-size:12px; color:#8a94a6; line-height:1.7; }
+  .note b { color:#5a6b86; font-weight:600; }
+  .wrapper { position:relative; }
+  .ext-panel { position:absolute; right:-236px; top:120px; width:212px; }
+  .ext-title { font-size:12.5px; color:#8a94a6; letter-spacing:2px; margin-bottom:8px; text-align:center;}
+  .ext-box { border:1px solid #e6c9a8; background:#fdf6ee; border-radius:10px; padding:10px; text-align:center; font-size:13.5px;
+             font-weight:600; color:#8a5a28; margin-bottom:12px; line-height:1.4;}
+  .ext-box small { display:block; font-size:11px; font-weight:400; color:#a98a68; margin-top:2px;}
+</style></head>
+<body>
+<div id="canvas">
+  <div class="title">图 3-1　动画网站系统总体架构图</div>
+  <div class="subtitle">分层架构（展示层 / 接入层 / 业务层 / 支撑层 / 数据层）+ 关键路径事件驱动</div>
+
+  <div class="wrapper" style="width:1160px;">
+    <div class="band" style="height:96px;">
+      <div class="band-label">展示层</div>
+      <div class="row">
+        <div class="chip accent" style="flex:1.4">浏览器单页应用<small>Vue 3.5 · Vue Router 4 · Vite 6</small></div>
+        <div class="chip" style="flex:1.5">页面视图<small>登录 / 注册 · 首页当季 · 番剧目录 · 番剧详情</small></div>
+        <div class="chip" style="flex:1">播放与个人<small>观看页 hls.js · 我的追番 · 播放记录</small></div>
+        <div class="chip" style="flex:1">社交与设置<small>私信会话 · 通知铃铛 · 个人中心</small></div>
+      </div>
+    </div>
+    <div class="arrow" style="top:96px;"><span>HTTP / JSON　·　WebSocket（/ws/notify）</span></div>
+
+    <div class="band" style="height:88px;">
+      <div class="band-label">接入层</div>
+      <div class="row">
+        <div class="chip dark">控制器 8 个<small>User / Anime / Source / Collection / Comment / PlayHistory / Message / Notification</small></div>
+        <div class="chip">JWT 鉴权拦截器<small>验签 · 类型校验 · jti 黑名单</small></div>
+        <div class="chip">统一响应封装<small>Result{code,msg,data}</small></div>
+        <div class="chip">CORS / WS 握手<small>WebConfig · TokenHandshakeInterceptor</small></div>
+      </div>
+    </div>
+    <div class="arrow" style="top:218px;"><span>服务调用（方法参数 / 领域对象）</span></div>
+
+    <div class="band" style="height:150px;">
+      <div class="band-label">业务层</div>
+      <div class="row">
+        <div class="chip accent">用户账号服务<small>注册 · 登录 · 刷新 · 头像</small></div>
+        <div class="chip accent">番剧目录服务<small>当季分组 · 分页检索 · 详情聚合 · 标签统计</small></div>
+        <div class="chip accent">播放源聚合服务<small>规则引擎 · 多源并发搜索 · 直链签名代理</small></div>
+        <div class="chip accent">互动服务<small>追番状态 · 评论回复 · 点赞合并</small></div>
+      </div>
+      <div class="row">
+        <div class="chip">播放记录服务<small>进度上报 · 续播定位</small></div>
+        <div class="chip">私信服务<small>会话 · 消息 · 已读</small></div>
+        <div class="chip">通知服务<small>回复/点赞通知 · 未读折叠</small></div>
+        <div class="chip">对象存储服务<small>OSS 头像上传</small></div>
+      </div>
+    </div>
+    <div class="arrow" style="top:340px;"><span>发布 / 消费 · 缓存读写</span></div>
+
+    <div class="band" style="height:86px;">
+      <div class="band-label">支撑层</div>
+      <div class="row">
+        <div class="chip">RabbitMQ<small>3 业务队列 + 死信交换机（削峰、合并写）</small></div>
+        <div class="chip">Redis<small>目录总数缓存 · Token 白/黑名单 · 未读计数</small></div>
+        <div class="chip">定时与线程池<small>AnimeSyncTask · bgmSyncExecutor(2~4)</small></div>
+        <div class="chip">可观测与降级<small>健康度写回 · 熔断 30s · 快照冗余</small></div>
+      </div>
+    </div>
+    <div class="arrow" style="top:426px;"><span>SQL / 键值读写 / 对象读写</span></div>
+
+    <div class="band" style="height:80px;">
+      <div class="band-label">数据层</div>
+      <div class="row">
+        <div class="chip dark" style="flex:2">MySQL 8.0（InnoDB · utf8mb4）<small>14 张表：用户 1 · 番剧目录 5 · 互动 3 · 消息 4 · 播放源 1</small></div>
+        <div class="chip" style="flex:1">阿里云 OSS<small>头像对象存储（公共读 URL）</small></div>
+        <div class="chip" style="flex:1">Redis 键空间<small>cache / token / counter</small></div>
+      </div>
+    </div>
+
+    <div class="ext-panel">
+      <div class="ext-title">外 部 系 统</div>
+      <div class="ext-box">Bangumi API<small>api.bgm.tv　HTTP/JSON</small></div>
+      <div class="ext-box">第三方视频源站<small>HTML / 采集接口 JSON</small></div>
+      <div class="ext-box">阿里云 OSS<small>对象存储　HTTPS</small></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>读路径与写路径分离：</b>页面请求只读本地库与 Redis，从不等待上游 API；Bangumi 抓取、通知落库、私信副作用、播放进度四条链路经 RabbitMQ 异步化，
+    单条失败只影响自身（死信隔离），不回灌主流程。
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#fff; }
+  #canvas { width:1560px; padding:24px 30px 18px; background:#fff; }
+  .title { font-size:26px; font-weight:700; color:#1f2d3d; text-align:center; letter-spacing:2px; }
+  .subtitle { font-size:13px; color:#8a94a6; text-align:center; margin:6px 0 18px; }
+  .flow { display:flex; align-items:stretch; justify-content:center; gap:0; }
+  .col { width:340px; }
+  .col.mid { width:420px; }
+  .col-head { text-align:center; font-size:14px; font-weight:700; color:#3f5a8a; letter-spacing:2px; margin-bottom:12px; }
+  .col-head small { display:block; font-size:11.5px; font-weight:400; color:#98a4ba; letter-spacing:0; margin-top:3px; }
+  .item { border:1px solid #ccd8ee; background:#f7f9fd; border-radius:8px; padding:12px 14px; font-size:14px; color:#26456f;
+          line-height:1.5; margin-bottom:12px; }
+  .item b { font-weight:700; }
+  .item small { display:block; font-size:11.5px; color:#8a94a6; margin-top:4px; line-height:1.5; }
+  .mid .item { border-color:#a99ff0; background:#f6f4ff; }
+  .mid .item.head-item { border-width:1.6px; }
+  .mid .item strong { color:#4b3fb5; font-size:14.5px; }
+  .gap { display:flex; flex-direction:column; align-items:center; justify-content:center; width:92px; }
+  .gap .line { width:100%; height:3px; background:#8794ad; position:relative; margin:2px 0; }
+  .gap .line::after { content:''; position:absolute; right:-2px; top:-5px; border-top:6.5px solid transparent; border-bottom:6.5px solid transparent; border-left:11px solid #8794ad; }
+  .gap span { font-size:11.5px; color:#7b8aa4; margin-bottom:8px; white-space:nowrap; }
+  .gap span.after { margin:8px 0 0; }
+  .mapping { margin-top:22px; border:1px dashed #c8d4e8; border-radius:10px; padding:14px 18px; background:#fbfcff; }
+  .mapping .h { font-size:13px; font-weight:700; color:#3f5a8a; margin-bottom:10px; letter-spacing:1px; }
+  .mods { display:flex; gap:10px; }
+  .mod { flex:1; border:1px solid #b9c8e4; background:#fff; border-radius:8px; padding:9px 6px; text-align:center; font-size:12.5px; color:#26456f; line-height:1.4; }
+  .mod b { display:block; color:#4b3fb5; font-size:13px; margin-bottom:3px; }
+  .note { margin-top:14px; font-size:12.5px; color:#8a94a6; line-height:1.8; }
+  .note b { color:#5a6b86; }
+</style></head>
+<body>
+<div id="canvas">
+  <div class="title">图 3-3　DFD → SC 图的变换分析过程</div>
+  <div class="subtitle">本例第 1 层 DFD 属变换型（非事务型）：输入支路 → 变换中心 → 输出支路，三段分别映射为上层模块与下层模块</div>
+
+  <div class="flow">
+    <div class="col">
+      <div class="col-head">输入支路<small>Input　　接收并校验原始数据</small></div>
+      <div class="item"><b>注册 / 登录凭证</b><small>用户名 + 密码 → 账号记录</small></div>
+      <div class="item"><b>浏览与检索条件</b><small>页码、关键词、标签 → 查询参数</small></div>
+      <div class="item"><b>互动提交</b><small>追番状态、评分、评论、私信 → 互动记录</small></div>
+      <div class="item"><b>上游番剧原始数据</b><small>api.bgm.tv JSON → 番剧与标签记录</small></div>
+    </div>
+
+    <div class="gap">
+      <span>校验 · 规范化</span>
+      <div class="line"></div>
+      <span class="after">调用</span>
+    </div>
+
+    <div class="col mid">
+      <div class="col-head">变换中心<small>Transform　　系统的核心业务处理</small></div>
+      <div class="item head-item"><strong>P1　用户账号变换</strong><small>凭证 → 令牌与个人资料（BCrypt 比对、JWT 签发）</small></div>
+      <div class="item head-item"><strong>P2+P3　番剧数据变换</strong><small>原始 JSON → 可检索目录；查询条件 → 页面展示数据</small></div>
+      <div class="item head-item"><strong>P4　互动结果变换</strong><small>互动记录 → 追番清单、评论区与评分统计</small></div>
+      <div class="item head-item"><strong>P5　消息变换</strong><small>互动事件 → 通知、未读计数与实时推送</small></div>
+    </div>
+
+    <div class="gap">
+      <span>聚合 · 格式化</span>
+      <div class="line"></div>
+      <span class="after">调用</span>
+    </div>
+
+    <div class="col">
+      <div class="col-head">输出支路<small>Output　　组装并下发结果</small></div>
+      <div class="item"><b>鉴权令牌与个人资料</b><small>Result{token, refreshToken, username}</small></div>
+      <div class="item"><b>番剧展示数据</b><small>当季分组、目录分页、详情聚合、标签 TopN</small></div>
+      <div class="item"><b>操作结果与评论区</b><small>追番状态、评论树、点赞数与状态</small></div>
+      <div class="item"><b>实时通知与私信</b><small>WebSocket 未读数推送、会话消息</small></div>
+    </div>
+  </div>
+
+  <div class="mapping">
+    <div class="h">映射结果：变换中心 → 顶层模块；输入 / 输出支路 → 各顶层模块下属的"接收—处理—输出"叶子模块</div>
+    <div class="mods">
+      <div class="mod"><b>1 用户账号管理</b>输入：凭证<br>输出：令牌</div>
+      <div class="mod"><b>2 番剧数据采集</b>输入：上游 JSON<br>输出：目录记录</div>
+      <div class="mod"><b>3 番剧浏览与检索</b>输入：检索条件<br>输出：展示数据</div>
+      <div class="mod"><b>4 播放源聚合</b>输入：关键词<br>输出：播放地址</div>
+      <div class="mod"><b>5 用户互动管理</b>输入：互动提交<br>输出：互动结果</div>
+      <div class="mod"><b>6 消息与通知</b>输入：互动事件<br>输出：推送与未读</div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>为何用变换分析而非事务分析：</b>第 1 层 DFD 中 P1~P5 虽并列，但数据流呈"用户请求 → 统一业务处理 → 结果回送"的线性主干，并在 P2 处形成唯一的数据汇聚点（番剧库），
+    不满足"单一事务中心 + 多互斥分支"的事务型特征。P3 内部的分页 / 详情 / 标签三个分支属同一事务内的查询变体，因此在第 2 层展开时按功能分解而非事务分解。
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,127 @@
+/**
+ * 全站布局样式：顶部栏 + 侧边栏 + 内容区。
+ * 与 components/TopBar.vue、components/SideBar.vue、layout/MainLayout.vue 配套。
+ * 登录/注册页的独立卡片样式写在各自组件的 scoped style 中。
+ */
+body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", Arial, sans-serif;
+    background: #f4f5fb;
+    color: #1f2340;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* 全站细滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(102, 126, 234, .25); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(102, 126, 234, .45); }
+::-webkit-scrollbar-track { background: transparent; }
+::selection { background: rgba(118, 75, 162, .25); }
+
+/* ===== 顶部栏 ===== */
+.top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: linear-gradient(120deg, rgba(102, 126, 234, .96) 0%, rgba(118, 75, 162, .96) 100%);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    box-sizing: border-box;
+    box-shadow: 0 4px 20px rgba(80, 60, 160, .25);
+    z-index: 100;
+}
+.top-bar .brand {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .15);
+}
+.top-bar .user-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.top-bar .user-name {
+    font-size: 14px;
+}
+.top-bar .user-name.gray {
+    opacity: 0.7;
+}
+.top-bar .logout-btn {
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, .25);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+.top-bar .logout-btn:hover {
+    background: #ff5f6d;
+    border-color: #ff5f6d;
+}
+
+/* ===== 整体布局 ===== */
+.layout {
+    display: flex;
+    min-height: 100vh;
+    padding-top: 56px;
+    box-sizing: border-box;
+}
+
+/* ===== 侧边栏 ===== */
+.side-bar {
+    position: sticky;
+    top: 56px;
+    align-self: flex-start;
+    height: calc(100vh - 56px);
+    width: 208px;
+    flex-shrink: 0;
+    background: #fff;
+    border-right: 1px solid #eceef6;
+    padding: 18px 12px;
+    box-sizing: border-box;
+}
+.side-bar ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.side-bar li a {
+    display: block;
+    padding: 11px 16px;
+    border-radius: 12px;
+    color: #4a5070;
+    font-size: 14px;
+    text-decoration: none;
+    transition: all .18s ease;
+}
+.side-bar li a:hover {
+    background: #f3f4fc;
+    color: #667eea;
+    transform: translateX(2px);
+}
+.side-bar li.active a {
+    color: #fff;
+    background: linear-gradient(120deg, #667eea, #764ba2);
+    font-weight: bold;
+    box-shadow: 0 6px 16px rgba(102, 126, 234, .35);
+}
+
+/* ===== 内容区 ===== */
+.content {
+    flex: 1;
+    min-width: 0;
+    padding: 24px;
+    box-sizing: border-box;
+}

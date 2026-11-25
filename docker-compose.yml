@@ -1,0 +1,148 @@
+name: animation-website
+
+# =============================================================
+# 单机部署：MySQL + 后端(Spring Boot) + 前端(Nginx)
+#
+#   cp .env.example .env && vi .env      # 先填密码/JWT/OSS 密钥
+#   docker compose up -d --build         # 首次构建并启动
+#   打开 http://localhost:8081
+#
+# Redis / RabbitMQ 是可选的加速件（代码里有降级：Redis 挂了直查库，
+# MQ 挂了改同步直写），小内存机器默认不启；需要时加 profile：
+#   docker compose --profile full up -d
+# =============================================================
+
+services:
+  # ---------------- MySQL ----------------
+  mysql:
+    image: mysql:8.4
+    container_name: anim-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?请先在 .env 里设置 DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: animation
+      TZ: ${TZ:-Asia/Shanghai}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+08:00
+    # 只绑本机回环，方便用 DataGrip 连 127.0.0.1:13306；不暴露到公网
+    ports:
+      - "127.0.0.1:13306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 仅数据卷为空的首次启动会执行，自动建 14 张表
+      - "./Animation Website/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+    mem_limit: 768m
+
+  # ---------------- Redis（可选） ----------------
+  redis:
+    image: redis:7-alpine
+    container_name: anim-redis
+    restart: unless-stopped
+    profiles: ["full"]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 256m
+
+  # ---------------- RabbitMQ（可选） ----------------
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: anim-rabbitmq
+    restart: unless-stopped
+    profiles: ["full"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${MQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${MQ_PASSWORD:-guest}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - mq-data:/var/lib/rabbitmq
+      # RabbitMQ 4 默认禁止非持久化非独占队列，项目里 historyQueue 有意用了 durable=false
+      - "./deploy/rabbitmq.conf:/etc/rabbitmq/conf.d/10-deprecated.conf:ro"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 40s
+    mem_limit: 512m
+
+  # ---------------- 后端 ----------------
+  backend:
+    build:
+      context: "./Animation Website"
+      dockerfile: Dockerfile
+    image: animation-backend:local
+    container_name: anim-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # 用 prod：不加载 application-local.yml（里面是本地库密码和 OSS 密钥）
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/animation?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_ROOT_PASSWORD}
+      # 下面两个是 application.yml 里的 ${DB_USERNAME}/${DB_PASSWORD} 占位，一并兜底
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_ROOT_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_RABBITMQ_HOST: rabbitmq
+      MQ_USERNAME: ${MQ_USERNAME:-guest}
+      MQ_PASSWORD: ${MQ_PASSWORD:-guest}
+      JWT_SECRET: ${JWT_SECRET:?请先在 .env 里设置 JWT_SECRET（openssl rand -base64 48）}
+      OSS_ACCESS_KEY_ID: ${OSS_ACCESS_KEY_ID:?请先在 .env 里设置 OSS_ACCESS_KEY_ID}
+      OSS_ACCESS_KEY_SECRET: ${OSS_ACCESS_KEY_SECRET:?请先在 .env 里设置 OSS_ACCESS_KEY_SECRET}
+      ALIYUN_OSS_BUCKET: ${OSS_BUCKET:-java-192-168}
+      ANIME_HTTP_PROXY_HOST: ${ANIME_HTTP_PROXY_HOST:-}
+      # 端口必须一起配：代码判定条件是 host 非空 && port > 0，
+      # 不设这里就沿用 application.yml 的 7897（Clash Verge 默认端口）
+      ANIME_HTTP_PROXY_PORT: ${ANIME_HTTP_PROXY_PORT:-7897}
+      # 生产别把每条 SQL 打到 stdout（application.yml 默认 StdOutImpl）
+      MYBATIS_CONFIGURATION_LOG_IMPL: org.apache.ibatis.logging.nologging.NoLoggingImpl
+      TZ: ${TZ:-Asia/Shanghai}
+    expose:
+      - "8080"
+    mem_limit: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ---------------- 前端 ----------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: animation-frontend:local
+    container_name: anim-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-8081}:80"
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  mysql-data:
+  redis-data:
+  mq-data:

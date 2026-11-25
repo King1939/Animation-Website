@@ -1,0 +1,14 @@
+# 构建上下文瘦身：这些都不进镜像
+target/
+.git/
+.idea/
+*.iml
+.mvn/
+mvnw
+mvnw.cmd
+*.log
+HELP.md
+probe-bgm.ps1
+# 本地敏感配置（AK/SK、数据库密码）绝不进镜像，容器里靠环境变量注入
+src/main/resources/application-local.yml
+src/main/resources/application-local.yml.example

@@ -1,0 +1,166 @@
+/* AI 工作台的公共设计语言：深空底色 + 流光，字号统一放大，保证长时间阅读不费眼 */
+.ai-root {
+    --aiv-bg: #05060f;
+    --aiv-bg-2: #080c1e;
+    --aiv-ink: #e9edff;
+    --aiv-muted: #a7b1d8;
+    --aiv-faint: #7d88b0;
+    --aiv-line: rgba(126, 152, 255, .16);
+    --aiv-line-strong: rgba(140, 170, 255, .32);
+    --aiv-soft: rgba(120, 150, 255, .09);
+    --aiv-accent: #7e9dff;
+    --aiv-accent-2: #b47cff;
+    --aiv-cyan: #6fe3ff;
+    --aiv-danger: #ff6b81;
+    --aiv-ok: #45e0a4;
+    --aiv-amber: #ffc46b;
+
+    --aiv-fs-xs: 12.5px;
+    --aiv-fs-sm: 13px;
+    --aiv-fs-md: 14.5px;
+    --aiv-fs-lg: 16px;
+    --aiv-fs-xl: 18px;
+
+    --aiv-radius: 14px;
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", Arial, sans-serif;
+    color: var(--aiv-ink);
+    font-size: var(--aiv-fs-md);
+    line-height: 1.6;
+}
+
+.ai-root *,
+.ai-root *::before,
+.ai-root *::after {
+    box-sizing: border-box;
+}
+
+.ai-root button,
+.ai-root input,
+.ai-root textarea {
+    font-family: inherit;
+}
+
+/* 通用按钮：暗色玻璃底，悬停时泛起一圈冷光 */
+.aiv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid var(--aiv-line);
+    background: rgba(255, 255, 255, .045);
+    color: #ccd6f8;
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: var(--aiv-fs-sm);
+    line-height: 1.25;
+    cursor: pointer;
+    transition: border-color .18s ease, background .18s ease, color .18s ease, box-shadow .18s ease;
+    white-space: nowrap;
+}
+
+.aiv-btn:hover:not(:disabled) {
+    border-color: var(--aiv-line-strong);
+    color: #fff;
+    background: rgba(126, 157, 255, .14);
+    box-shadow: 0 0 0 4px rgba(126, 157, 255, .06);
+}
+
+.aiv-btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.aiv-btn.primary {
+    border: none;
+    color: #fff;
+    background: linear-gradient(120deg, #5b7cff, #9b5cff 52%, #4fd4ff);
+    background-size: 180% 180%;
+    animation: aiv-btn-flow 7s ease infinite;
+    box-shadow: 0 10px 26px rgba(96, 110, 255, .34);
+}
+
+.aiv-btn.primary:hover:not(:disabled) {
+    color: #fff;
+    filter: brightness(1.08);
+    box-shadow: 0 12px 30px rgba(120, 110, 255, .46);
+}
+
+.aiv-btn.danger {
+    color: #ff9aa8;
+    border-color: rgba(255, 107, 129, .32);
+}
+
+.aiv-btn.danger:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(255, 107, 129, .82);
+    border-color: rgba(255, 107, 129, .9);
+}
+
+.aiv-btn.ghost {
+    background: transparent;
+    border-color: transparent;
+}
+
+.aiv-btn.sm {
+    padding: 6px 10px;
+    font-size: var(--aiv-fs-xs);
+    border-radius: 9px;
+}
+
+/* 缓存失效提醒条 */
+.aiv-warning {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: rgba(255, 190, 90, .09);
+    border: 1px solid rgba(255, 190, 90, .26);
+    color: #ffd79a;
+    border-radius: 11px;
+    padding: 9px 11px;
+    font-size: var(--aiv-fs-xs);
+    line-height: 1.65;
+}
+
+.aiv-warning b {
+    font-weight: 700;
+    color: #ffe6bd;
+}
+
+/* 滚动条 */
+.ai-root ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.ai-root ::-webkit-scrollbar-thumb {
+    background: rgba(126, 157, 255, .28);
+    border-radius: 5px;
+}
+
+.ai-root ::-webkit-scrollbar-thumb:hover {
+    background: rgba(126, 157, 255, .48);
+}
+
+.ai-root ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+@keyframes aiv-btn-flow {
+    0%, 100% {
+        background-position: 0 50%;
+    }
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+/* 尊重系统的减少动态效果设置 */
+@media (prefers-reduced-motion: reduce) {
+    .ai-root *,
+    .ai-root *::before,
+    .ai-root *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+    }
+}

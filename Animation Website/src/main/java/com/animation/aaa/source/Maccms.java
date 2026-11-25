@@ -1,0 +1,141 @@
+package com.animation.aaa.source;
+
+import com.animation.aaa.model.SourceRoad;
+import com.animation.aaa.model.SourceRule;
+import com.animation.aaa.model.SourceSearchItem;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 苹果 CMS（maccms）采集接口解析：搜索与分集都走 /api.php/provide/vod/ 的 JSON，
+ * 响应字段固定（list[].vod_name / vod_id / vod_play_from / vod_play_url），
+ * 所以这条路线不用写任何选择器，规则里只填 mac_cms_api 就能跑通。
+ * 约定：
+ *   搜索结果 url 用 maccms://{vod_id} 标记，分集时据此回查详情，不依赖网页结构
+ *   线路用 $$$ 分隔，集用 # 分隔，名称与直链用 $ 分隔
+ * 方法：
+ *   search：ac=detail&wd=关键词
+ *   chapters：ac=detail&ids=vodId
+ */
+@Component
+public class Maccms {
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(12);
+    private static final String PREFIX = "maccms://";
+
+    private final SourceHttp http;
+
+    public Maccms(SourceHttp http) {
+        this.http = http;
+    }
+
+    /** 搜索：返回名称 + maccms://id 标记地址。 */
+    public List<SourceSearchItem> search(SourceRule rule, String keyword) {
+        String api = apiOf(rule);
+        String url = appendQuery(api, "ac=detail&wd=" + SourceHttp.encode(keyword));
+        String json = http.get(url, rule, TIMEOUT);
+        List<SourceSearchItem> items = new ArrayList<>();
+        for (Map<String, String> row : JsonLite.objectsInArray(json, "list")) {
+            String name = firstNonBlank(row.get("vod_name"), row.get("vod_sub"));
+            String id = row.get("vod_id");
+            if (name == null || id == null || id.isBlank()) {
+                continue;
+            }
+            items.add(new SourceSearchItem(name, PREFIX + id.trim()));
+        }
+        return items;
+    }
+
+    /** 分集：按 vod_play_from / vod_play_url 拆线路与集，直链已是播放地址。 */
+    public List<SourceRoad> chapters(SourceRule rule, String vodId) {
+        String api = apiOf(rule);
+        String url = appendQuery(api, "ac=detail&ids=" + SourceHttp.encode(vodId));
+        String json = http.get(url, rule, TIMEOUT);
+        List<Map<String, String>> rows = JsonLite.objectsInArray(json, "list");
+        List<SourceRoad> roads = new ArrayList<>();
+        if (rows.isEmpty()) {
+            return roads;
+        }
+        Map<String, String> row = rows.get(0);
+        String from = row.getOrDefault("vod_play_from", "");
+        String playUrl = row.getOrDefault("vod_play_url", "");
+        String[] groups = playUrl.split("\\$\\$\\$");
+        String[] froms = roadNames(from, groups.length);
+
+        for (int i = 0; i < groups.length; i++) {
+            String group = groups[i];
+            if (group == null || group.isBlank()) {
+                continue;
+            }
+            List<String> names = new ArrayList<>();
+            List<String> urls = new ArrayList<>();
+            for (String episode : group.split("#")) {
+                if (episode == null || episode.isBlank()) {
+                    continue;
+                }
+                int sep = episode.indexOf('$');
+                String name = sep > 0 ? episode.substring(0, sep) : null;
+                String link = sep >= 0 ? episode.substring(sep + 1) : episode;
+                if (link.isBlank()) {
+                    continue;
+                }
+                names.add(firstNonBlank(name, "第" + (names.size() + 1) + "集"));
+                urls.add(SourceUrls.resolve(rule.getBaseUrl(), link));
+            }
+            if (urls.isEmpty()) {
+                continue;
+            }
+            String roadName = i < froms.length ? firstNonBlank(froms[i], null) : null;
+            roads.add(new SourceRoad(firstNonBlank(roadName, "线路" + (roads.size() + 1)), urls, names));
+        }
+        return roads;
+    }
+
+    /**
+     * 线路名：vod_play_from 有两种写法——多条线路用 $$$ 分隔，同一部番的语言线路用逗号分隔
+     * （cht,chs），而 vod_play_url 始终用 $$$ 分组；两者对不上时才退回逗号切分。
+     */
+    static String[] roadNames(String from, int groups) {
+        String[] bySep = from.split("\\$\\$\\$");
+        if (bySep.length == groups) {
+            return bySep;
+        }
+        String[] byComma = from.split(",");
+        return byComma.length == groups ? byComma : bySep;
+    }
+
+    /** 标记地址是否来自 maccms 搜索结果。 */
+    public static boolean isMarked(String url) {
+        return url != null && url.startsWith(PREFIX);
+    }
+
+    /** 从标记地址取 vod id。 */
+    public static String vodIdOf(String url) {
+        return url == null ? null : url.substring(PREFIX.length()).trim();
+    }
+
+    private static String apiOf(SourceRule rule) {
+        String api = rule.getMacCmsApi();
+        if (api == null || api.isBlank()) {
+            api = rule.getBaseUrl();
+        }
+        if (api == null || api.isBlank()) {
+            throw new IllegalStateException("规则 " + rule.getName() + " 缺少 mac_cms_api 配置");
+        }
+        return api.trim().replaceAll("/+$", "/");
+    }
+
+    /** 追加查询串：接口地址已带 ? 时用 & 连接。 */
+    private static String appendQuery(String url, String query) {
+        char sep = url.contains("?") ? '&' : '?';
+        return url + sep + query;
+    }
+
+    private static String firstNonBlank(String a, String b) {
+        return a != null && !a.isBlank() ? a.trim() : (b != null && !b.isBlank() ? b.trim() : null);
+    }
+}

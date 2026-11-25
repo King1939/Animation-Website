@@ -1,0 +1,35 @@
+# 叠加配置：让后端直接连「本机已有的 MySQL」，而不是容器内那个空库。
+#
+# 适用场景：本机开发调试。你电脑上的 animation 库已经有完整数据
+#           （番剧目录、用户、收藏、评论、播放规则），不必让容器重新跑一遍上游同步。
+#
+# 用法（两个 -f 必须都带上，顺序不能反，后面的覆盖前面的）：
+#   docker compose -f docker-compose.yml -f docker-compose.localdb.yml up -d
+#
+# 前提：
+#   1. 本机 MySQL 已启动，且监听在 0.0.0.0:3306（不能只绑 127.0.0.1，否则容器进不来）
+#   2. 该实例存在一个可从容器所在网段登录的账号（root@'%' 或 root@'172.%'）
+#   3. .env 里配好 LOCAL_DB_USERNAME / LOCAL_DB_PASSWORD
+#
+# 想切回容器内 MySQL：不带这个 -f 直接 up 即可，容器数据卷里的数据还在。
+
+services:
+  mysql:
+    # 把容器 MySQL 挪进独立 profile，默认不启动，省内存也避免端口/数据混淆。
+    # 偶尔想用容器库时：docker compose -f docker-compose.yml -f docker-compose.localdb.yml --profile container-db up -d mysql
+    profiles: ["container-db"]
+
+  backend:
+    # 后端不再依赖 mysql 容器（否则 compose 仍会把 anim-mysql 拉起来）
+    depends_on: !reset []
+    # Docker Desktop 自带 host.docker.internal；这里显式声明，换到 Linux 也能解析到宿主机
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # 指向宿主机 MySQL；useSSL=false 以外保持不变，避免时区/编码差异
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/animation?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: ${LOCAL_DB_USERNAME:-root}
+      SPRING_DATASOURCE_PASSWORD: ${LOCAL_DB_PASSWORD:?请先在 .env 里设置 LOCAL_DB_PASSWORD}
+      # application.yml 里的 ${DB_USERNAME}/${DB_PASSWORD} 占位也一并覆盖
+      DB_USERNAME: ${LOCAL_DB_USERNAME:-root}
+      DB_PASSWORD: ${LOCAL_DB_PASSWORD:?请先在 .env 里设置 LOCAL_DB_PASSWORD}
