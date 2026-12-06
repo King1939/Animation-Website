@@ -22,17 +22,12 @@ import java.util.Map;
 @Component
 public class UnreadCounter {
     private static final String KEY_PREFIX="unread:";
-    private static final String LOCK_PREFIX="unread:lock";
     private static final String FIELD_NOTIFY="notify";
     private static final String FIELD_DM="dm";
     //计数器存活时间：到期后下次读会整组回源
     private static final Duration TTL=Duration.ofHours(6);
-    //回源锁的存活时间，防止进程崩在回源途中锁死
-    private static final Duration LOCK_TTL=Duration.ofSeconds(3);
     //Redis故障后的熔断时间
     private static final long UNAVAILABLE_COOLDOWN_MS=30000;
-    //没抢到回源锁的等待时间
-    private static final long LOCK_WAIT_MS=50;
 
     private final StringRedisTemplate redis;
     private final UserNotificationMapper notificationMapper;
@@ -90,25 +85,11 @@ public class UnreadCounter {
             return null;
         }
     }
-    //回源DB，持锁者负责写缓存，没抢到锁的等待
+    //回源DB并回写Redis
     private int[] loadFromDb(String username){
-        String lockKey=LOCK_PREFIX+username;
-        if(available()&&tryLock(lockKey)){
-            try{
-                int[] again=cached(username);
-                if(again!=null){
-                    return again;
-                }
-                int[] v=countFromDb(username);
-                write(username,v[0],v[1]);
-                return v;
-            }finally {
-                unlock(lockKey);
-            }
-        }
-        sleepQuietly(LOCK_WAIT_MS);
-        int[] cached=cached(username);
-        return cached != null ? cached : countFromDb(username);
+        int[] v=countFromDb(username);
+        write(username,v[0],v[1]);
+        return v;
     }
     private int[] countFromDb(String username){
         return new int[]{notificationMapper.countUnread(username),
@@ -165,28 +146,6 @@ public class UnreadCounter {
     /* =============== 基础设施 =================== */
     private static String key(String username) {
         return KEY_PREFIX + username;
-    }
-    private boolean tryLock(String lockKey) {
-        try {
-            return Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(lockKey, "1", LOCK_TTL));
-        } catch (Exception e) {
-            markUnavailable(e);
-            return false;
-        }
-    }
-    private void unlock(String lockKey) {
-        try {
-            redis.delete(lockKey);
-        } catch (Exception ignored) {
-            // 锁会随 TTL 自动释放，这里失败无需处理
-        }
-    }
-    private static void sleepQuietly(long ms) {
-        try {
-            Thread.sleep(ms);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
     private boolean available() {
         return System.currentTimeMillis() >= unavailableUntil;

@@ -1,0 +1,226 @@
+/**
+ * 全站动效与视觉增强层（fx = effects）。
+ * 只放「通用关键帧 + 通用工具类 + 页面切换过渡 + 首屏加载」，不写具体页面布局，
+ * 具体页面样式仍在各组件的 scoped style 里，避免互相污染。
+ * 引入顺序见 src/main.js（必须在 layout.css 之后，可覆盖同名规则）。
+ */
+
+/* ===== 设计令牌：全站共用的二次元配色 ===== */
+:root {
+    --fx-c1: #667eea;
+    --fx-c2: #764ba2;
+    --fx-pink: #ff5f6d;
+    --fx-rose: #ff8fab;
+    --fx-gold: #ffd166;
+    --fx-cyan: #5eead4;
+    --fx-ink: #1f2340;
+    --fx-ease: cubic-bezier(.2, .8, .2, 1);
+    --fx-ease-back: cubic-bezier(.2, .9, .3, 1.3);
+    --fx-grad: linear-gradient(120deg, #667eea 0%, #764ba2 45%, #ff5f6d 100%);
+    --fx-grad-soft: linear-gradient(120deg, rgba(102, 126, 234, .16), rgba(118, 75, 162, .16), rgba(255, 95, 109, .14));
+}
+
+/* ===== 全站滚动条 / 选中色：渐变滑块 ===== */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(102, 126, 234, .55), rgba(118, 75, 162, .55));
+    border-radius: 6px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #667eea, #ff5f6d);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-track { background: transparent; }
+::selection { background: rgba(118, 75, 162, .28); color: #1f2340; }
+
+/* ===== 关键帧库 ===== */
+@keyframes fx-float {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -10px, 0); }
+}
+@keyframes fx-float-xy {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(26px, -22px, 0) scale(1.06); }
+    100% { transform: translate3d(-18px, 14px, 0) scale(.96); }
+}
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+@keyframes fx-spin-rev { to { transform: rotate(-360deg); } }
+
+/* 渐变文字流动：背景位置循环平移 */
+@keyframes fx-gradient-flow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+/* 骨架屏 / 加载条流光 */
+@keyframes fx-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+/* 按钮、卡片的斜向扫光 */
+@keyframes fx-sheen {
+    0%, 55% { left: -70%; }
+    100% { left: 140%; }
+}
+@keyframes fx-pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 95, 109, .55); }
+    70% { box-shadow: 0 0 0 14px rgba(255, 95, 109, 0); }
+}
+@keyframes fx-breathe {
+    0%, 100% { opacity: .55; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes fx-twinkle {
+    0%, 100% { opacity: .15; transform: scale(.6) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+}
+@keyframes fx-rise {
+    from { opacity: 0; transform: translate3d(0, 16px, 0); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes fx-pop {
+    0% { opacity: 0; transform: scale(.82); }
+    60% { opacity: 1; transform: scale(1.06); }
+    100% { opacity: 1; transform: scale(1); }
+}
+/* 流星：沿左下方向划过并淡出（亮头在左，尾迹在右） */
+@keyframes fx-meteor {
+    0% { transform: translate3d(0, 0, 0) rotate(-30deg) scaleX(.2); opacity: 0; }
+    8% { opacity: 1; }
+    70% { opacity: .9; }
+    100% { transform: translate3d(-70vw, 60vh, 0) rotate(-30deg) scaleX(1); opacity: 0; }
+}
+/* 顶部彩虹流光条 */
+@keyframes fx-rainbow {
+    0% { background-position: 0 0; }
+    100% { background-position: 300% 0; }
+}
+/* 网格缓慢漂移 */
+@keyframes fx-grid-drift {
+    from { background-position: 0 0, 0 0; }
+    to { background-position: 44px 44px, 44px 44px; }
+}
+
+/* ===== 通用工具类 ===== */
+
+/* 流动渐变文字：用于页头标题 */
+.fx-gradient-text {
+    background: linear-gradient(100deg, #4f63d8 0%, #764ba2 35%, #ff5f6d 70%, #4f63d8 100%);
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: fx-gradient-flow 7s ease-in-out infinite;
+}
+
+/* 毛玻璃容器 */
+.fx-glass {
+    background: rgba(255, 255, 255, .62);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: 0 10px 30px -12px rgba(76, 60, 160, .28), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+/* 悬停扫光：加在任意 position:relative + overflow:hidden 的元素上 */
+.fx-shine { position: relative; overflow: hidden; }
+.fx-shine::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    left: -70%;
+    width: 45%;
+    height: 140%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+    transform: skewX(-22deg);
+    pointer-events: none;
+    opacity: 0;
+}
+.fx-shine:hover::after {
+    opacity: 1;
+    animation: fx-sheen .95s var(--fx-ease) 1;
+}
+
+/* 悬停上浮 + 霓虹光晕 */
+.fx-lift {
+    transition: transform .28s var(--fx-ease), box-shadow .28s ease, filter .28s ease;
+}
+.fx-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 34px -12px rgba(102, 126, 234, .55), 0 0 0 1px rgba(255, 255, 255, .6);
+}
+
+/* 入场动画（配合 style="--d: 80ms" 做错峰） */
+.fx-rise { animation: fx-rise .55s var(--fx-ease) both; animation-delay: var(--d, 0ms); }
+.fx-pop { animation: fx-pop .5s var(--fx-ease-back) both; animation-delay: var(--d, 0ms); }
+
+/* 呼吸光点（"今日更新"之类的在线指示） */
+.fx-live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff5f6d;
+    box-shadow: 0 0 0 0 rgba(255, 95, 109, .6);
+    animation: fx-pulse-glow 1.8s ease-out infinite;
+}
+
+/* ===== 页面切换过渡（MainLayout 的 router-view 使用） ===== */
+.page-enter-active { transition: opacity .32s ease, transform .42s var(--fx-ease), filter .32s ease; }
+.page-leave-active { transition: opacity .2s ease, transform .2s ease, filter .2s ease; }
+.page-enter-from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.992); filter: blur(6px); }
+.page-leave-to { opacity: 0; transform: translate3d(0, -8px, 0) scale(.996); filter: blur(4px); }
+
+/* ===== 首屏加载（index.html 里 #app 内的占位，mount 后被 Vue 覆盖） ===== */
+.boot-loader {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: radial-gradient(circle at 30% 20%, #efe9ff 0%, #f4f5fb 55%, #eef1ff 100%);
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", Arial, sans-serif;
+}
+.boot-ring {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0 30%, #667eea 55%, #ff5f6d 100%);
+    -webkit-mask: radial-gradient(circle, transparent 56%, #000 58%);
+    mask: radial-gradient(circle, transparent 56%, #000 58%);
+    animation: fx-spin 1s linear infinite;
+}
+.boot-text {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 6px;
+    background: linear-gradient(100deg, #4f63d8, #764ba2, #ff5f6d, #4f63d8);
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: fx-gradient-flow 3s ease-in-out infinite;
+}
+
+/* ===== 无障碍：用户要求减少动效时全部降级 ===== */
+@media (prefers-reduced-motion: reduce) {
+    .fx-gradient-text,
+    .fx-rise,
+    .fx-pop,
+    .fx-live-dot,
+    .boot-ring,
+    .boot-text {
+        animation: none !important;
+    }
+    .fx-shine::after { display: none; }
+    .page-enter-active,
+    .page-leave-active { transition: none !important; }
+    .page-enter-from,
+    .page-leave-to { opacity: 1; transform: none; filter: none; }
+}

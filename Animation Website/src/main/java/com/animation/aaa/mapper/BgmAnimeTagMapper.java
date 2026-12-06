@@ -69,6 +69,10 @@ public interface BgmAnimeTagMapper {
             "OR a.name_cn LIKE CONCAT('%', #{kw}, '%'))")
     int countByTagAndKeyword(@Param("tag") String tag, @Param("kw") String kw);
 
+    /** 兜底加载全部有效标签名（物化表为空时使用） */
+    @Select("SELECT DISTINCT tag FROM bgm_anime_tag")
+    List<String> selectAllTags();
+
     /** 分类栏数据源：覆盖索引全扫 + 按 tag 聚合，取出现次数最多的前 N 个 */
     @Select("SELECT tag AS tag, COUNT(*) AS `count` FROM bgm_anime_tag " +
             "GROUP BY tag ORDER BY `count` DESC, tag ASC LIMIT #{limit}")

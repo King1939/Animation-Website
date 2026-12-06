@@ -3,6 +3,8 @@ import {onMounted, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import TopBar from '../components/TopBar.vue'
 import SideBar from '../components/SideBar.vue'
+import FxLayer from '../components/FxLayer.vue'
+import BackTop from '../components/BackTop.vue'
 import {clearAuth, currentRefreshToken, currentToken, userStore} from '../store/user'
 import {request} from '../api/request'
 
@@ -46,28 +48,54 @@ onMounted(checkLogin)
 
 <template>
   <div>
-    <!-- 全站统一背景：浅薰衣草底 + 柔光光斑 + 点阵，固定在视口，各页面不再单独写背景 -->
+    <!-- 全站统一背景：极光色块 + 漂移网格 + 流星 + 樱花粒子，固定在视口，各页面不再单独写背景 -->
     <div class="app-backdrop" aria-hidden="true">
       <span class="app-blob app-blob-a"></span>
       <span class="app-blob app-blob-b"></span>
       <span class="app-blob app-blob-c"></span>
+      <span class="app-blob app-blob-d"></span>
       <span class="app-dot-grid"></span>
+      <span class="app-meteor m1"></span>
+      <span class="app-meteor m2"></span>
+      <span class="app-meteor m3"></span>
+      <FxLayer/>
     </div>
     <TopBar :user="userStore.nickname || userStore.user" :avatar="userStore.avatar"/>
     <div class="layout">
       <SideBar active="home"/>
       <main class="content">
-        <p v-if="checking" class="checking">正在校验登录状态...</p>
-        <router-view v-else/>
+        <div v-if="checking" class="checking">
+          <span class="checking-ring"></span>
+          <span>正在校验登录状态...</span>
+        </div>
+        <router-view v-else v-slot="{ Component }">
+          <Transition name="page" mode="out-in">
+            <component :is="Component"/>
+          </Transition>
+        </router-view>
       </main>
     </div>
+    <BackTop/>
   </div>
 </template>
 
 <style>
 .content .checking {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 40px 0;
     color: #7f8c8d;
     font-size: 14px;
+}
+.checking-ring {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0 30%, #667eea 55%, #ff5f6d 100%);
+    -webkit-mask: radial-gradient(circle, transparent 54%, #000 57%);
+    mask: radial-gradient(circle, transparent 54%, #000 57%);
+    animation: fx-spin .9s linear infinite;
 }
 
 /* ===== 全站统一背景 ===== */
@@ -112,21 +140,66 @@ onMounted(checkLogin)
     animation-duration: 26s;
     animation-delay: -12s;
 }
+/* 新增：右下角一抹樱花粉，让整体配色从「纯紫」走向「紫粉」的二次元色调 */
+.app-blob-d {
+    bottom: -120px;
+    right: 8%;
+    width: 420px;
+    height: 380px;
+    background: #ffc2d4;
+    opacity: 0.42;
+    animation-duration: 20s;
+    animation-delay: -3s;
+}
 .app-dot-grid {
     position: absolute;
-    inset: 0;
-    background-image: radial-gradient(rgba(102, 126, 234, 0.16) 1px, transparent 1.2px);
+    inset: -44px;
+    background-image: radial-gradient(rgba(102, 126, 234, 0.18) 1px, transparent 1.2px);
     background-size: 22px 22px;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 90%);
-    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 90%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 92%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 92%);
+    animation: fx-grid-drift 16s linear infinite;
 }
+
+/* 流星：间隔很久才划一次，避免抢内容的注意力 */
+.app-meteor {
+    position: absolute;
+    top: -40px;
+    right: 12%;
+    width: 160px;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(255, 95, 109, .95), rgba(255, 214, 120, .95), rgba(255, 255, 255, 0));
+    box-shadow: 0 0 14px rgba(255, 180, 120, .7);
+    opacity: 0;
+    animation: fx-meteor 11s ease-in infinite;
+}
+.app-meteor.m2 {
+    right: 42%;
+    top: 6%;
+    width: 120px;
+    animation-duration: 17s;
+    animation-delay: 5s;
+}
+.app-meteor.m3 {
+    right: 24%;
+    top: 18%;
+    width: 200px;
+    animation-duration: 23s;
+    animation-delay: 12s;
+}
+
 @keyframes app-blob-float {
     from { transform: translate(0, 0) scale(1); }
     to { transform: translate(40px, 30px) scale(1.08); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .app-blob {
+    .app-blob,
+    .app-dot-grid,
+    .app-meteor {
         animation: none;
     }
+    .app-meteor { display: none; }
+    .checking-ring { animation: none; }
 }
 </style>

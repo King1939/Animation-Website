@@ -3,15 +3,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#667eea">
     <!-- B站图床(i0.hdslb.com)有 Referer 防盗链：带非 bilibili 的 Referer 访问封面会 403，
          全站不发送 Referer 后图片才能正常加载 -->
     <meta name="referrer" content="no-referrer">
     <!-- 站点图标（标签页 icon）：自包含 SVG，无网络依赖 -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>动漫之家</title>
+    <style>
+        /* 首屏占位：Vue 挂载会清空 #app 的内容，所以这段样式内联在这里即可，无需额外 JS 清理 */
+        html, body { margin: 0; height: 100%; background: #f4f5fb; }
+        .boot-loader {
+            position: fixed; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 18px;
+            background: radial-gradient(circle at 30% 20%, #efe9ff 0%, #f4f5fb 55%, #eef1ff 100%);
+            font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", Arial, sans-serif;
+        }
+        .boot-ring {
+            width: 54px; height: 54px; border-radius: 50%;
+            background: conic-gradient(from 0deg, transparent 0 30%, #667eea 55%, #ff5f6d 100%);
+            -webkit-mask: radial-gradient(circle, transparent 56%, #000 58%);
+            mask: radial-gradient(circle, transparent 56%, #000 58%);
+            animation: boot-spin 1s linear infinite;
+        }
+        .boot-text {
+            font-size: 15px; font-weight: 800; letter-spacing: 6px;
+            background: linear-gradient(100deg, #4f63d8, #764ba2, #ff5f6d, #4f63d8);
+            background-size: 260% 100%;
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            animation: boot-flow 3s ease-in-out infinite;
+        }
+        @keyframes boot-spin { to { transform: rotate(360deg); } }
+        @keyframes boot-flow { 0%, 100% { background-position: 0 50%; } 50% { background-position: 100% 50%; } }
+    </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app">
+    <div class="boot-loader">
+        <span class="boot-ring"></span>
+        <span class="boot-text">动漫之家</span>
+    </div>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

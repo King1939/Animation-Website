@@ -740,10 +740,19 @@ onBeforeUnmount(() => {
     to { opacity: 1; transform: none; }
 }
 .card {
-    background: #fff;
+    background: rgba(255, 255, 255, .82);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, .9);
     border-radius: 18px;
     padding: 22px 24px;
     box-shadow: 0 1px 2px rgba(30, 40, 90, .04), 0 8px 24px rgba(30, 40, 90, .06);
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease, border-color .3s ease;
+}
+.card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(102, 126, 234, .35);
+    box-shadow: 0 1px 2px rgba(30, 40, 90, .04), 0 20px 40px -16px rgba(102, 126, 234, .45);
 }
 .card-title {
     display: flex;
@@ -854,6 +863,22 @@ onBeforeUnmount(() => {
     border-radius: 50%;
     background: radial-gradient(circle, rgba(118, 75, 162, .55), transparent 65%);
     z-index: -1;
+    animation: hero-glow 10s ease-in-out infinite alternate;
+}
+/* 第二团光：左下角的樱花粉，让横幅两侧都有流动的光 */
+.hero-glow::after {
+    content: '';
+    position: absolute;
+    left: -520px;
+    top: 240px;
+    width: 380px;
+    height: 380px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 95, 109, .38), transparent 65%);
+}
+@keyframes hero-glow {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(-60px, 40px, 0) scale(1.18); }
 }
 .hero-inner {
     display: flex;
@@ -930,7 +955,14 @@ onBeforeUnmount(() => {
     font-weight: 800;
     line-height: 1.2;
     letter-spacing: .5px;
-    text-shadow: 0 4px 20px rgba(0, 0, 0, .35);
+    /* 白 → 樱花粉 → 白 的流动高光，比纯白标题更有二次元的「发光」感 */
+    background: linear-gradient(100deg, #fff 15%, #ffd3e0 45%, #fff 75%);
+    background-size: 240% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 18px rgba(0, 0, 0, .4));
+    animation: fx-gradient-flow 6s ease-in-out infinite;
 }
 .romaji {
     margin: 8px 0 0;
@@ -1578,5 +1610,18 @@ onBeforeUnmount(() => {
     .stat-inline > div { padding: 0 14px; }
     .flip-card { width: 30px; height: 42px; }
     .flip-card i { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-glow,
+    .main-title,
+    .watch-btn::after,
+    .ne-pulse::after,
+    .flip-card i,
+    .flip-sep.blink,
+    .cd-done {
+        animation: none;
+    }
+    .card:hover { transform: none; }
 }
 </style>

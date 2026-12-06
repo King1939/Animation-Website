@@ -24,7 +24,10 @@ function openProfile() {
 
 <template>
   <header class="top-bar">
-    <div class="brand">🎬 动漫之家</div>
+    <div class="brand">
+      <span class="brand-ico">🎬</span>
+      <span class="brand-text">动漫之家</span>
+    </div>
     <div class="user-area">
       <template v-if="user">
         <NotificationBell />
@@ -46,22 +49,29 @@ function openProfile() {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 10px 4px 4px;
+    padding: 4px 12px 4px 4px;
     border-radius: 20px;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.2s, transform 0.25s cubic-bezier(.2, .8, .2, 1);
 }
 .user-chip:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.18);
+    transform: translateY(-1px);
 }
 .avatar {
     width: 32px;
     height: 32px;
     border-radius: 50%;
     object-fit: cover;
-    border: 2px solid rgba(255, 255, 255, 0.7);
+    border: 2px solid rgba(255, 255, 255, 0.75);
     background: #fff;
     box-sizing: border-box;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, .5);
+    transition: box-shadow .3s ease, transform .35s cubic-bezier(.2, .9, .3, 1.4);
+}
+.user-chip:hover .avatar {
+    transform: scale(1.08) rotate(-4deg);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, .28);
 }
 .avatar-fallback {
     display: inline-flex;
@@ -70,5 +80,14 @@ function openProfile() {
     color: #667eea;
     font-weight: bold;
     font-size: 15px;
+}
+.brand-text {
+    text-shadow: none;
+    background: linear-gradient(100deg, #fff 20%, #ffe9f0 45%, #fff 70%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: fx-gradient-flow 6s ease-in-out infinite;
 }
 </style>

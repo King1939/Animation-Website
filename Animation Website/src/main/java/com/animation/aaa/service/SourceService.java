@@ -49,6 +49,8 @@ public class SourceService {
 
     /** 单条规则超时时间：站点慢不能拖垮整次搜索 */
     private static final long RULE_TIMEOUT_SECONDS = 9;
+    /** 播放页地址长度上限：拦截异常超长探测参数 */
+    private static final int MAX_PLAY_URL_LEN = 2048;
 
     private final SourceRuleMapper ruleMapper;
     private final SourceEngine engine;
@@ -166,22 +168,63 @@ public class SourceService {
      * 新结果会覆盖旧缓存，所以重试成功后后续点播又能继续命中。
      */
     public SourcePlayInfo play(Long ruleId, String playUrl, boolean refresh) {
+        String normalizedUrl = normalizePlayUrl(playUrl);
         SourceRule rule = requireRule(ruleId);
-        if (!refresh) {
-            String cached = playCache.get(ruleId, playUrl);
-            if (cached != null) {
-                return playInfoOf(ruleId, cached);
-            }
+        if (refresh) {
+            return playInfoOf(ruleId, resolveAndCache(rule, normalizedUrl));
         }
+        String direct = playCache.getOrLoad(ruleId, normalizedUrl, () -> resolveDirectOrEmpty(rule, normalizedUrl));
+        if (direct == null) {
+            throw new IllegalStateException("直链解析失败（请检查地址或稍后重试）");
+        }
+        return playInfoOf(ruleId, direct);
+    }
+
+    private String resolveAndCache(SourceRule rule, String playUrl) {
+        String direct = resolveDirectRecorded(rule, playUrl);
+        playCache.put(rule.getId(), playUrl, direct);
+        return direct;
+    }
+
+    /** 正常解析路径：失败时记录健康度并返回空占位标记（由缓存短时拦截重复无效请求） */
+    private String resolveDirectOrEmpty(SourceRule rule, String playUrl) {
         try {
             String direct = engine.resolveDirect(rule, playUrl);
             recordHealth(rule, true);
-            playCache.put(ruleId, playUrl, direct);
-            return playInfoOf(ruleId, direct);
+            return direct;
+        } catch (Exception e) {
+            recordHealth(rule, false);
+            log.warn("直链解析失败 ruleId={}, url={}: {}", rule.getId(), playUrl, e.getMessage());
+            return null;
+        }
+    }
+
+    private String resolveDirectRecorded(SourceRule rule, String playUrl) {
+        try {
+            String direct = engine.resolveDirect(rule, playUrl);
+            recordHealth(rule, true);
+            return direct;
         } catch (Exception e) {
             recordHealth(rule, false);
             throw new IllegalStateException("直链解析失败: " + e.getMessage(), e);
         }
+    }
+
+    private static String normalizePlayUrl(String playUrl) {
+        if (playUrl == null || playUrl.isBlank()) {
+            throw new IllegalArgumentException("缺少播放地址");
+        }
+        String u = playUrl.trim();
+        if (u.length() > MAX_PLAY_URL_LEN) {
+            throw new IllegalArgumentException("播放地址过长");
+        }
+        for (int i = 0; i < u.length(); i++) {
+            char c = u.charAt(i);
+            if (Character.isISOControl(c) || Character.isWhitespace(c)) {
+                throw new IllegalArgumentException("播放地址格式非法");
+            }
+        }
+        return u;
     }
 
     /** 直链 → 前端可播信息。代理地址每次现签，避免把签名一起缓存到重启后失效。 */
@@ -288,8 +331,8 @@ public class SourceService {
     }
 
     private SourceRule requireRule(Long ruleId) {
-        if (ruleId == null) {
-            throw new IllegalArgumentException("缺少 ruleId");
+        if (ruleId == null || ruleId <= 0) {
+            throw new IllegalArgumentException("规则 ID 非法");
         }
         SourceRule rule = ruleMapper.getById(ruleId);
         if (rule == null) {

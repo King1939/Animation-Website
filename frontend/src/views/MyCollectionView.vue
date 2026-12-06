@@ -79,8 +79,8 @@ onMounted(loadList)
 <template>
   <div class="my-collection">
 
-    <div class="page-header">
-      <h1>📚 我的追番</h1>
+    <div class="page-header fx-rise">
+      <h1 class="fx-gradient-text">📚 我的追番</h1>
       <p class="sub">管理你的追番清单，共收藏 {{ total }} 部</p>
     </div>
 
@@ -94,7 +94,13 @@ onMounted(loadList)
       </button>
     </nav>
 
-    <p v-if="loading" class="state">加载中...</p>
+    <div v-if="loading" class="sk-grid">
+      <div v-for="n in 10" :key="n" class="sk-card">
+        <div class="sk-cover shimmer"></div>
+        <div class="sk-line shimmer"></div>
+        <div class="sk-line short shimmer"></div>
+      </div>
+    </div>
     <p v-else-if="errorMsg" class="state error">{{ errorMsg }}</p>
     <p v-else-if="items.length === 0" class="state empty">
       还没有追番记录哦，去<a class="link" @click="router.push('/')">首页</a>看看吧~
@@ -137,43 +143,57 @@ onMounted(loadList)
 }
 .page-header h1 {
     margin: 0;
-    font-size: 24px;
-    color: #2c3e50;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 1px;
 }
 .page-header .sub {
-    margin: 4px 0 0;
+    margin: 6px 0 0;
     font-size: 13px;
-    color: #95a5a6;
+    color: #8c93b3;
 }
 
-/* ===== Tab ===== */
+/* ===== Tab：毛玻璃胶囊条 ===== */
 .tab-bar {
     position: relative;
     z-index: 1;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 5px;
     margin-bottom: 20px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .55);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: 0 8px 24px -10px rgba(76, 60, 160, .28), inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 .tab-btn {
     padding: 7px 16px;
-    border: 1.5px solid #e0e4f0;
-    border-radius: 20px;
-    background: #fff;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
     font-size: 13px;
     cursor: pointer;
-    transition: all 0.2s ease;
-    color: #666;
+    transition: all 0.22s cubic-bezier(.2, .8, .2, 1);
+    color: #5d6385;
 }
 .tab-btn:hover {
-    border-color: #667eea;
     color: #667eea;
+    background: rgba(102, 126, 234, .1);
+    transform: translateY(-1px);
 }
+.tab-btn:active { transform: scale(.96); }
 .tab-btn.active {
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #667eea, #764ba2 55%, #ff5f6d);
+    background-size: 200% 100%;
     color: #fff;
-    border-color: transparent;
-    box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+    animation: fx-gradient-flow 5s ease-in-out infinite;
 }
 
 /* ===== 状态 ===== */
@@ -182,13 +202,45 @@ onMounted(loadList)
 .state.empty { color: #b0b7c3; }
 .link { color: #667eea; cursor: pointer; text-decoration: underline; margin: 0 4px; }
 
+/* ===== 骨架屏 ===== */
+.sk-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    gap: 22px 18px;
+}
+.sk-card {
+    padding: 8px 8px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .5);
+}
+.sk-cover {
+    aspect-ratio: 3 / 4;
+    border-radius: 11px;
+}
+.sk-line {
+    height: 12px;
+    margin: 12px 4px 0;
+    border-radius: 6px;
+}
+.sk-line.short {
+    width: 55%;
+    margin-top: 8px;
+}
+.shimmer {
+    background: linear-gradient(90deg, rgba(102, 126, 234, .1) 0%, rgba(255, 255, 255, .75) 45%, rgba(102, 126, 234, .1) 85%);
+    background-size: 220% 100%;
+    animation: fx-shimmer 1.4s linear infinite;
+}
+
 /* ===== 卡片网格（卡片样式见 components/AnimeCard.vue） ===== */
 .col-grid {
     position: relative;
     z-index: 1;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-    gap: 20px 18px;
+    gap: 22px 18px;
 }
 .status-tag {
     padding: 3px 9px;
@@ -197,5 +249,10 @@ onMounted(loadList)
     font-weight: 600;
     color: #fff;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tab-btn.active,
+    .shimmer { animation: none; }
 }
 </style>

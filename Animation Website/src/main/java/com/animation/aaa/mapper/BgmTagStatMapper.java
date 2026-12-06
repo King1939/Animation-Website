@@ -31,6 +31,10 @@ public interface BgmTagStatMapper {
             "ORDER BY anime_count DESC, tag ASC LIMIT #{limit}")
     List<TagCount> selectTopTags(@Param("limit") int limit);
 
+    /** 加载全部有效标签名（用于目录筛选白名单，防无效 tag 穿透） */
+    @Select("SELECT tag FROM bgm_tag_stat")
+    List<String> selectAllTags();
+
     /** 全表清空（重建第一步；与 rebuildAll 同事务时读请求看到的是旧快照） */
     @Delete("DELETE FROM bgm_tag_stat")
     int deleteAll();

@@ -166,8 +166,8 @@ onBeforeUnmount(() => {
 <template>
   <div class="catalog">
 
-    <div class="page-header">
-      <h1>📺 番剧目录</h1>
+    <div class="page-header fx-rise">
+      <h1 class="fx-gradient-text">📺 番剧目录</h1>
       <p class="sub">
         <template v-if="activeTag">「{{ activeTag }}」分类<template v-if="appliedKw"> + “{{ appliedKw }}”</template>，共 {{ total }} 部</template>
         <template v-else-if="appliedKw">“{{ appliedKw }}” 的搜索结果，共 {{ total }} 部</template>
@@ -191,14 +191,22 @@ onBeforeUnmount(() => {
 
     <!-- 搜索栏 -->
     <div class="search-bar">
+      <span class="search-ico" aria-hidden="true">🔍</span>
       <input v-model="keyword" class="search-input" type="text"
              placeholder="搜索番剧名（支持日文 / 中文名）..."
              @keyup.enter="doSearch"/>
-      <button class="search-btn" @click="doSearch">搜索</button>
+      <button class="search-btn fx-shine" @click="doSearch">搜索</button>
       <button v-if="appliedKw" class="clear-btn" @click="clearSearch">清除</button>
     </div>
 
-    <p v-if="loading" class="state">加载中...</p>
+    <!-- 骨架屏 -->
+    <div v-if="loading" class="sk-grid">
+      <div v-for="n in 12" :key="n" class="sk-card">
+        <div class="sk-cover shimmer"></div>
+        <div class="sk-line shimmer"></div>
+        <div class="sk-line short shimmer"></div>
+      </div>
+    </div>
     <p v-else-if="errorMsg" class="state error">{{ errorMsg }}</p>
     <p v-else-if="items.length === 0" class="state empty">
       没有找到相关番剧{{ activeTag ? '，换个分类试试~' : appliedKw ? '，换个关键词试试~' : '，可能全量数据仍在同步中' }}
@@ -236,49 +244,88 @@ onBeforeUnmount(() => {
 }
 .page-header h1 {
     margin: 0;
-    font-size: 24px;
-    color: #2c3e50;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 1px;
 }
 .page-header .sub {
-    margin: 4px 0 0;
+    margin: 6px 0 0;
     font-size: 13px;
-    color: #95a5a6;
+    color: #8c93b3;
 }
 
-/* ===== 搜索栏 ===== */
+/* ===== 搜索栏：毛玻璃胶囊 + 聚焦光环 ===== */
 .search-bar {
     position: relative;
     z-index: 1;
     display: flex;
+    align-items: center;
     gap: 8px;
     margin-bottom: 20px;
+    padding: 6px 6px 6px 14px;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .62);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, .9);
+    box-shadow: 0 10px 26px -14px rgba(76, 60, 160, .4), inset 0 1px 0 rgba(255, 255, 255, .9);
+    transition: box-shadow .25s ease, border-color .25s ease, transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+.search-bar:focus-within {
+    border-color: rgba(102, 126, 234, .55);
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, .14), 0 14px 30px -14px rgba(102, 126, 234, .6);
+    transform: translateY(-1px);
+}
+.search-ico {
+    font-size: 15px;
+    opacity: .7;
+    transition: transform .35s cubic-bezier(.2, .9, .3, 1.5), opacity .25s ease;
+}
+.search-bar:focus-within .search-ico {
+    opacity: 1;
+    transform: scale(1.15) rotate(-8deg);
 }
 .search-input {
     flex: 1;
-    max-width: 420px;
-    padding: 9px 14px;
-    border: 1.5px solid #e0e4f0;
-    border-radius: 20px;
+    min-width: 0;
+    width: 320px;
+    max-width: 46vw;
+    padding: 8px 6px;
+    border: none;
+    background: transparent;
     font-size: 14px;
     outline: none;
-    transition: border-color 0.2s ease;
+    color: #2c3e50;
 }
-.search-input:focus { border-color: #667eea; }
+.search-input::placeholder { color: #a6adc8; }
 .search-btn, .clear-btn {
-    padding: 9px 18px;
+    padding: 9px 20px;
     border: none;
-    border-radius: 20px;
+    border-radius: 999px;
     font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.22s ease;
 }
 .search-btn {
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #667eea, #764ba2 55%, #ff5f6d);
+    background-size: 200% 100%;
     color: #fff;
-    box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.35);
 }
-.search-btn:hover { filter: brightness(1.05); }
-.clear-btn { background: #eef1fa; color: #667eea; }
+.search-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(255, 95, 109, .4);
+    animation: fx-gradient-flow 4s ease-in-out infinite;
+}
+.clear-btn {
+    background: #eef1fa;
+    color: #667eea;
+}
+.clear-btn:hover { background: #e2e7fb; }
 
 /* ===== 分类栏（横向滑动） ===== */
 .tag-bar-wrap {
@@ -291,22 +338,27 @@ onBeforeUnmount(() => {
 }
 .tag-arrow {
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid #e0e4f0;
+    width: 30px;
+    height: 30px;
+    padding: 0 0 2px;
+    border: 1px solid rgba(255, 255, 255, .9);
     border-radius: 50%;
-    background: #fff;
+    background: rgba(255, 255, 255, .7);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     color: #667eea;
     font-size: 18px;
     line-height: 1;
     cursor: pointer;
-    transition: all 0.15s ease;
+    box-shadow: 0 6px 16px -8px rgba(76, 60, 160, .4);
+    transition: all 0.22s ease;
 }
 .tag-arrow:hover {
-    background: #667eea;
+    background: linear-gradient(135deg, #667eea, #ff5f6d);
     color: #fff;
-    border-color: #667eea;
+    border-color: transparent;
+    transform: scale(1.1);
+    box-shadow: 0 8px 20px -6px rgba(255, 95, 109, .55);
 }
 .tag-bar {
     flex: 1;
@@ -336,18 +388,23 @@ onBeforeUnmount(() => {
     font-size: 13px;
     white-space: nowrap;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.22s cubic-bezier(.2, .8, .2, 1);
 }
 .tag-chip:hover {
     border-color: #667eea;
     color: #667eea;
     background: #f4f6ff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px -8px rgba(102, 126, 234, .55);
 }
+.tag-chip:active { transform: scale(.95); }
 .tag-chip.active {
     border-color: transparent;
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #667eea, #764ba2 55%, #ff5f6d);
+    background-size: 200% 100%;
     color: #fff;
-    box-shadow: 0 3px 10px rgba(102, 126, 234, 0.32);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.38);
+    animation: fx-gradient-flow 5s ease-in-out infinite;
 }
 .tag-cnt {
     font-size: 11px;
@@ -364,12 +421,50 @@ onBeforeUnmount(() => {
 .state.error { color: #e74c3c; }
 .state.empty { color: #b0b7c3; }
 
+/* ===== 骨架屏 ===== */
+.sk-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    gap: 22px 18px;
+}
+.sk-card {
+    padding: 8px 8px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .5);
+}
+.sk-cover {
+    aspect-ratio: 3 / 4;
+    border-radius: 11px;
+}
+.sk-line {
+    height: 12px;
+    margin: 12px 4px 0;
+    border-radius: 6px;
+}
+.sk-line.short {
+    width: 55%;
+    margin-top: 8px;
+}
+.shimmer {
+    background: linear-gradient(90deg, rgba(102, 126, 234, .1) 0%, rgba(255, 255, 255, .75) 45%, rgba(102, 126, 234, .1) 85%);
+    background-size: 220% 100%;
+    animation: fx-shimmer 1.4s linear infinite;
+}
+
 /* ===== 卡片网格（卡片样式见 components/AnimeCard.vue） ===== */
 .cat-grid {
     position: relative;
     z-index: 1;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-    gap: 20px 18px;
+    gap: 22px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .search-btn:hover,
+    .tag-chip.active,
+    .shimmer { animation: none; }
 }
 </style>

@@ -12,6 +12,7 @@ import com.animation.aaa.mapper.BgmAnimeTagMapper;
 import com.animation.aaa.mapper.BgmSubjectMapper;
 import com.animation.aaa.mapper.BgmTagStatMapper;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -88,6 +89,9 @@ public class AnimeService {
     private static final int CATALOG_PAGE_SIZE = 50;
     /** 全量/增量翻页时页间 sleep，控制匿名限流 */
     private static final long CATALOG_PAGE_INTERVAL_MS = 300;
+    /** 目录搜索关键词与标签长度上限（防恶意超长查询穿透） */
+    private static final int MAX_KEYWORD_LEN = 50;
+    private static final int MAX_TAG_LEN = 64;
     /** 增量单轮最多回补的尾部页数（每页 50 部 → 最多 1000 部/轮），防止长期未同步时一次拉爆 */
     private static final int CATALOG_INCREMENTAL_MAX_PAGES = 20;
 
@@ -119,6 +123,8 @@ public class AnimeService {
     private volatile long tagStatAttemptAt = 0L;
     /** 重建任务单飞标志：并发读请求同时发现落后时只排一个重建任务 */
     private final AtomicBoolean tagStatRebuilding = new AtomicBoolean(false);
+    /** 有效标签内存白名单（volatile + 不可变 Set 整包替换，无锁并发读，防无效 tag 穿透） */
+    private volatile Set<String> validTags = Set.of();
 
     private final BgmSubjectMapper bgmSubjectMapper;
     private final BgmAnimeMapper bgmAnimeMapper;
@@ -176,6 +182,31 @@ public class AnimeService {
         refreshRoute();
     }
 
+    @PostConstruct
+    void initValidTags() {
+        reloadValidTags();
+    }
+
+    /** 重新加载全部有效标签白名单；空库或异常时保留为空集合（放行请求不误杀） */
+    public void reloadValidTags() {
+        try {
+            List<String> tags = bgmTagStatMapper.selectAllTags();
+            if (tags == null || tags.isEmpty()) {
+                tags = bgmAnimeTagMapper.selectAllTags();
+            }
+            if (tags == null || tags.isEmpty()) {
+                this.validTags = Set.of();
+                return;
+            }
+            this.validTags = tags.stream()
+                    .filter(t -> t != null && !t.isBlank())
+                    .map(String::trim)
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        } catch (Exception e) {
+            log.warn("加载标签白名单失败，本次放行标签校验: {}", e.getMessage());
+        }
+    }
+
     /* ==================== 读取==================== */
 
     /**
@@ -226,7 +257,7 @@ public class AnimeService {
      * @return 详情数据；库中无此作品时返回 null
      */
     public BgmDetail getDetail(Integer id) {
-        if (id == null) {
+        if (id == null || id <= 0) {
             return null;
         }
         BgmSubject row = bgmSubjectMapper.selectById(id);
@@ -271,19 +302,21 @@ public class AnimeService {
         int s = Math.min(Math.max(1, size), 100);
         String kw = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         String tg = (tag == null || tag.isBlank()) ? null : tag.trim();
-        // 总数走 Redis：缓存做翻页免回源
-        Integer cached = catalogCountCache.get(kw, tg);
-        int total;
-        if (cached != null) {
-            total = cached;
-        } else {
-            total = countCatalog(kw, tg);
-            catalogCountCache.put(kw, tg, total);
+        if ((kw != null && kw.length() > MAX_KEYWORD_LEN)
+                || (tg != null && (tg.length() > MAX_TAG_LEN || !isAllowedTag(tg)))) {
+            return new BgmPage(0, p, s, List.of());
         }
+        // 总数走 Redis：缓存做翻页免回源（未命中时加互斥锁防击穿）
+        int total = catalogCountCache.getOrLoad(kw, tg, () -> countCatalog(kw, tg));
         List<BgmItem> list = total == 0
                 ? List.of()
                 : bgmAnimeMapper.selectPageFiltered((p - 1) * s, s, kw, tg);
         return new BgmPage(total, p, s, list);
+    }
+
+    private boolean isAllowedTag(String tag) {
+        Set<String> allowed = this.validTags;
+        return allowed.isEmpty() || allowed.contains(tag);
     }
 
     /**
@@ -492,6 +525,7 @@ public class AnimeService {
             });
             // 推进到 begin 而非当前时刻：重建期间发生的变更（dirtyAt > begin）下一轮仍会触发重建
             tagStatSyncedAt = Math.max(tagStatSyncedAt, begin);
+            reloadValidTags();
             log.info("标签计数表重建完成，耗时 {} ms", System.currentTimeMillis() - begin);
             return true;
         } catch (Exception e) {

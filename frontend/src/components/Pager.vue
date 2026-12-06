@@ -79,7 +79,7 @@ function go(p) {
 .pager {
     position: relative;
     z-index: 1;
-    margin-top: 24px;
+    margin-top: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -91,28 +91,38 @@ function go(p) {
     min-width: 38px;
     height: 36px;
     padding: 0 12px;
-    border: 1px solid #dfe4f5;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .72);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 6px 16px -10px rgba(76, 60, 160, .45);
     color: #2c3e50;
     font-size: 14px;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.22s cubic-bezier(.2, .8, .2, 1);
 }
 .pg-btn:hover:not(:disabled),
 .pg-num:hover {
     border-color: #667eea;
     color: #667eea;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -8px rgba(102, 126, 234, .6);
 }
+.pg-btn:active:not(:disabled),
+.pg-num:active { transform: scale(.94); }
 .pg-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
 }
 .pg-num.active {
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #667eea, #764ba2 55%, #ff5f6d);
+    background-size: 200% 100%;
     border-color: transparent;
     color: #fff;
     font-weight: bold;
+    box-shadow: 0 8px 20px -6px rgba(102, 126, 234, .6);
+    animation: fx-gradient-flow 5s ease-in-out infinite;
 }
 .pg-ellipsis {
     color: #95a5a6;
@@ -159,13 +169,19 @@ function go(p) {
     padding: 0 14px;
     border: none;
     border-radius: 8px;
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #667eea, #764ba2 55%, #ff5f6d);
     color: #fff;
     font-size: 13px;
     cursor: pointer;
-    transition: filter 0.15s ease;
+    box-shadow: 0 6px 14px -6px rgba(102, 126, 234, .6);
+    transition: filter 0.15s ease, transform 0.2s cubic-bezier(.2, .8, .2, 1);
 }
 .pg-jump-btn:hover {
-    filter: brightness(1.05);
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pg-num.active { animation: none; }
 }
 </style>

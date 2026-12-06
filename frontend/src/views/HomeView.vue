@@ -1,5 +1,6 @@
 <script setup>
 import AnimeCard from '../components/AnimeCard.vue'
+import HeroCarousel from '../components/HeroCarousel.vue'
 import {computed, onMounted, ref} from 'vue'
 import {request} from '../api/request'
 
@@ -16,6 +17,26 @@ const total = computed(() => groups.value.reduce((s, g) => s + (g.items?.length 
 const currentItems = computed(() => {
     const g = groups.value.find(x => x.weekday === activeWeekday.value)
     return g?.items || []
+})
+
+// 今天（日本时区）更新的部数
+const todayCount = computed(() => {
+    const g = groups.value.find(x => x.weekday === todayJstWeekday())
+    return g?.items?.length || 0
+})
+
+// 头图轮播用：当季评分最高的 6 部（按 id 去重）
+const featured = computed(() => {
+    const seen = new Set()
+    const all = []
+    for (const g of groups.value) {
+        for (const it of g.items || []) {
+            if (!it?.cover || seen.has(it.id)) continue
+            seen.add(it.id)
+            all.push(it)
+        }
+    }
+    return all.sort((a, b) => (b.ratingScore || 0) - (a.ratingScore || 0)).slice(0, 6)
 })
 
 // 主标题优先简体中文，回退原始标题
@@ -73,15 +94,40 @@ onMounted(loadAnimes)
 <template>
   <div class="anime-home">
 
-    <div class="anime-header">
-      <h1>🔥 当季新番</h1>
-      <p class="sub">按更新星期分栏的本季在播番剧（数据来源：Bangumi，共 {{ total }} 部）</p>
+    <!-- 页头：渐变标题 + 今日/本季数据 -->
+    <header class="anime-header fx-rise">
+      <div class="ah-main">
+        <h1 class="fx-gradient-text">🔥 当季新番</h1>
+        <p class="sub">按更新星期分栏的本季在播番剧（数据来源：Bangumi）</p>
+      </div>
+      <div class="ah-stats">
+        <div class="ah-stat" style="--d: 60ms">
+          <b>{{ total }}</b><span>本季在播</span>
+        </div>
+        <div class="ah-stat" style="--d: 140ms">
+          <b>{{ todayCount }}</b><span>今日更新</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 骨架屏 -->
+    <div v-if="loading" class="sk-wrap">
+      <div class="sk-banner shimmer"></div>
+      <div class="sk-grid">
+        <div v-for="n in 10" :key="n" class="sk-card">
+          <div class="sk-cover shimmer"></div>
+          <div class="sk-line shimmer"></div>
+          <div class="sk-line short shimmer"></div>
+        </div>
+      </div>
     </div>
 
-    <p v-if="loading" class="state">正在加载新番数据...</p>
     <p v-else-if="errorMsg" class="state error">{{ errorMsg }}</p>
 
     <template v-else>
+      <!-- 头图轮播：当季评分最高的几部 -->
+      <HeroCarousel v-if="featured.length" :items="featured"/>
+
       <!-- 星期 Tab -->
       <nav class="weekday-tabs">
         <button v-for="g in groups" :key="g.weekday"
@@ -94,7 +140,10 @@ onMounted(loadAnimes)
 
       <div class="weekday-panel">
         <div class="panel-head">
-          <h2>{{ groups.find(g => g.weekday === activeWeekday)?.label || '本周' }}更新</h2>
+          <h2>
+            <span class="ph-bar"></span>
+            {{ groups.find(g => g.weekday === activeWeekday)?.label || '本周' }}更新
+          </h2>
           <span class="panel-sub">共 {{ currentItems.length }} 部</span>
         </div>
 
@@ -122,16 +171,66 @@ onMounted(loadAnimes)
 
 <style scoped>
 
+/* ===== 页头 ===== */
+.anime-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 18px;
+}
 .anime-header h1 {
-    margin: 0 0 4px;
-    color: #2c3e50;
-    font-size: 22px;
+    margin: 0 0 6px;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 1px;
 }
 .anime-header .sub {
-    margin: 0 0 18px;
-    color: #95a5a6;
+    margin: 0;
+    color: #8c93b3;
     font-size: 13px;
 }
+.ah-stats {
+    display: flex;
+    gap: 10px;
+}
+.ah-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 78px;
+    padding: 8px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .66);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, .9);
+    box-shadow: 0 10px 24px -12px rgba(76, 60, 160, .35), inset 0 1px 0 rgba(255, 255, 255, .9);
+    animation: fx-pop .5s cubic-bezier(.2, .9, .3, 1.3) both;
+    animation-delay: var(--d, 0ms);
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease;
+}
+.ah-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 28px -12px rgba(102, 126, 234, .55), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.ah-stat b {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(120deg, #667eea, #ff5f6d);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.ah-stat span {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: #8c93b3;
+}
+
+/* ===== 状态 ===== */
 .state {
     color: #7f8c8d;
     font-size: 14px;
@@ -143,6 +242,41 @@ onMounted(loadAnimes)
     color: #b0b7c3;
     padding: 30px 0;
     text-align: center;
+}
+
+/* ===== 骨架屏 ===== */
+.sk-banner {
+    height: 360px;
+    border-radius: 26px;
+    margin-bottom: 22px;
+}
+.sk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    gap: 20px 18px;
+}
+.sk-card {
+    padding: 8px 8px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .5);
+}
+.sk-cover {
+    aspect-ratio: 3 / 4;
+    border-radius: 11px;
+}
+.sk-line {
+    height: 12px;
+    margin: 12px 4px 0;
+    border-radius: 6px;
+}
+.sk-line.short {
+    width: 55%;
+    margin-top: 8px;
+}
+.shimmer {
+    background: linear-gradient(90deg, rgba(102, 126, 234, .1) 0%, rgba(255, 255, 255, .75) 45%, rgba(102, 126, 234, .1) 85%);
+    background-size: 220% 100%;
+    animation: fx-shimmer 1.4s linear infinite;
 }
 
 /* ===== 星期 Tab ===== */
@@ -159,13 +293,14 @@ onMounted(loadAnimes)
     padding: 5px;
     border: 1px solid rgba(255, 255, 255, 0.85);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.55);
     -webkit-backdrop-filter: blur(16px) saturate(1.4);
     backdrop-filter: blur(16px) saturate(1.4);
     box-shadow: 0 8px 24px -10px rgba(76, 60, 160, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    z-index: 2;
+    z-index: 5;
 }
 .wd-tab {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -175,23 +310,28 @@ onMounted(loadAnimes)
     background: transparent;
     font-size: 14px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background 0.25s ease, transform 0.25s cubic-bezier(.2, .8, .2, 1), box-shadow 0.25s ease;
     color: #5d6385;
 }
 .wd-tab:hover {
     background: rgba(102, 126, 234, 0.1);
     color: #667eea;
+    transform: translateY(-1px);
 }
+.wd-tab:active { transform: scale(.96); }
 .wd-tab.active {
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #667eea, #764ba2 55%, #ff5f6d);
+    background-size: 200% 100%;
     color: #fff;
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.45);
+    animation: fx-gradient-flow 5s ease-in-out infinite;
 }
 .wd-count {
     font-size: 12px;
     padding: 0 7px;
     border-radius: 10px;
     background: rgba(102, 126, 234, 0.1);
+    transition: background .25s ease;
 }
 .wd-tab.active .wd-count {
     background: rgba(255, 255, 255, 0.28);
@@ -208,14 +348,24 @@ onMounted(loadAnimes)
 }
 .panel-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
     margin-bottom: 14px;
 }
 .panel-head h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
-    font-size: 17px;
+    font-size: 18px;
     color: #2c3e50;
+}
+.ph-bar {
+    width: 4px;
+    height: 18px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #667eea, #ff5f6d);
+    box-shadow: 0 0 10px rgba(102, 126, 234, .6);
 }
 .panel-sub {
     font-size: 13px;
@@ -226,7 +376,18 @@ onMounted(loadAnimes)
 .anime-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-    gap: 20px 18px;
+    gap: 22px 18px;
 }
 
+@media (max-width: 760px) {
+    .sk-banner { height: 300px; border-radius: 20px; }
+    .ah-stats { width: 100%; }
+    .ah-stat { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ah-stat,
+    .shimmer,
+    .wd-tab.active { animation: none; }
+}
 </style>

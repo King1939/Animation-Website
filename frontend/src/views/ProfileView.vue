@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="profile-page">
-    <h2 class="page-title">个人中心</h2>
+    <h2 class="page-title fx-gradient-text">个人中心</h2>
 
     <section class="profile-card">
       <div class="avatar-box">
@@ -122,20 +122,41 @@ onBeforeUnmount(() => {
 }
 .page-title {
     margin: 4px 0 20px;
-    color: #2c3e50;
-    font-size: 22px;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 1px;
 }
 .profile-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 32px;
-    background: #fff;
-    border: 1px solid #e6e9ee;
-    border-radius: 12px;
+    background: rgba(255, 255, 255, .78);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 20px;
     padding: 32px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 18px 40px -18px rgba(76, 60, 160, .4), inset 0 1px 0 rgba(255, 255, 255, .9);
+    animation: fx-rise .55s cubic-bezier(.2, .8, .2, 1) both;
+}
+/* 卡片右上角的一抹光晕 */
+.profile-card::before {
+    content: '';
+    position: absolute;
+    right: -80px;
+    top: -80px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 95, 109, .22), transparent 68%);
+    z-index: -1;
+    animation: fx-breathe 5s ease-in-out infinite;
 }
 .avatar-box {
+    position: relative;
     width: 140px;
     height: 140px;
     flex-shrink: 0;
@@ -146,6 +167,12 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 14px 30px -10px rgba(102, 126, 234, .6);
+    transition: transform .4s cubic-bezier(.2, .9, .3, 1.4), box-shadow .3s ease;
+}
+.avatar-box:hover {
+    transform: scale(1.05) rotate(-3deg);
+    box-shadow: 0 18px 36px -10px rgba(255, 95, 109, .6);
 }
 .avatar-img {
     width: 100%;
@@ -181,36 +208,41 @@ onBeforeUnmount(() => {
     display: none;
 }
 .btn {
-    padding: 9px 18px;
+    padding: 9px 20px;
     border: 1px solid #d6dae2;
-    border-radius: 8px;
+    border-radius: 999px;
     background: #fff;
     color: #2c3e50;
     font-size: 14px;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: all 0.22s cubic-bezier(.2, .8, .2, 1);
 }
 .btn:hover:not(:disabled) {
     border-color: #667eea;
     color: #667eea;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -10px rgba(102, 126, 234, .6);
 }
 .btn.primary {
-    background: #667eea;
-    border-color: #667eea;
+    border-color: transparent;
+    background: linear-gradient(135deg, #667eea, #764ba2 55%, #ff5f6d);
+    background-size: 200% 100%;
     color: #fff;
+    box-shadow: 0 10px 22px -10px rgba(102, 126, 234, .8);
 }
 .btn.primary:hover:not(:disabled) {
-    background: #5568d3;
     color: #fff;
+    filter: brightness(1.06);
+    animation: fx-gradient-flow 4s ease-in-out infinite;
 }
 .btn.save {
-    background: #27ae60;
-    border-color: #27ae60;
+    border-color: transparent;
+    background: linear-gradient(135deg, #2ecc71, #1fae7a);
     color: #fff;
 }
 .btn.save:hover:not(:disabled) {
-    background: #219a52;
     color: #fff;
+    filter: brightness(1.06);
 }
 .btn:disabled {
     opacity: 0.6;
@@ -230,5 +262,11 @@ onBeforeUnmount(() => {
 }
 .msg.success {
     color: #27ae60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-card,
+    .profile-card::before,
+    .btn.primary:hover:not(:disabled) { animation: none; }
 }
 </style>

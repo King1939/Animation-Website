@@ -133,9 +133,9 @@ onMounted(loadList)
 <template>
   <div class="play-history">
 
-    <div class="page-header">
+    <div class="page-header fx-rise">
       <div>
-        <h1>🕘 播放记录</h1>
+        <h1 class="fx-gradient-text">🕘 播放记录</h1>
         <p class="sub">共 {{ total }} 条，点卡片从上次看到的地方接着播</p>
       </div>
       <button v-if="total > 0" class="clear-btn" :disabled="clearing" @click="clearAll">
@@ -143,7 +143,13 @@ onMounted(loadList)
       </button>
     </div>
 
-    <p v-if="loading" class="state">加载中...</p>
+    <div v-if="loading" class="sk-grid">
+      <div v-for="n in 12" :key="n" class="sk-card">
+        <div class="sk-cover shimmer"></div>
+        <div class="sk-line shimmer"></div>
+        <div class="sk-line short shimmer"></div>
+      </div>
+    </div>
     <!-- 列表已经有数据时就只在上面报一句错，不要把整页网格顶掉 -->
     <p v-else-if="errorMsg && !items.length" class="state error">{{ errorMsg }}</p>
     <p v-else-if="items.length === 0" class="state empty">
@@ -206,28 +212,31 @@ onMounted(loadList)
 }
 .page-header h1 {
     margin: 0;
-    font-size: 24px;
-    color: #2c3e50;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 1px;
 }
 .page-header .sub {
-    margin: 4px 0 0;
+    margin: 6px 0 0;
     font-size: 13px;
-    color: #95a5a6;
+    color: #8c93b3;
 }
 .clear-btn {
     flex-shrink: 0;
-    padding: 7px 16px;
+    padding: 8px 18px;
     border: 1.5px solid #e0e4f0;
     border-radius: 20px;
     background: #fff;
     color: #7f8c8d;
     font-size: 13px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.22s cubic-bezier(.2, .8, .2, 1);
 }
 .clear-btn:hover:not(:disabled) {
-    border-color: #e74c3c;
-    color: #e74c3c;
+    border-color: #ff5f6d;
+    color: #ff5f6d;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -8px rgba(255, 95, 109, .5);
 }
 .clear-btn:disabled {
     opacity: 0.6;
@@ -240,13 +249,45 @@ onMounted(loadList)
 .state.empty { color: #b0b7c3; }
 .link { color: #667eea; cursor: pointer; text-decoration: underline; margin: 0 4px; }
 
+/* ===== 骨架屏 ===== */
+.sk-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    gap: 22px 18px;
+}
+.sk-card {
+    padding: 8px 8px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .5);
+}
+.sk-cover {
+    aspect-ratio: 3 / 4;
+    border-radius: 11px;
+}
+.sk-line {
+    height: 12px;
+    margin: 12px 4px 0;
+    border-radius: 6px;
+}
+.sk-line.short {
+    width: 55%;
+    margin-top: 8px;
+}
+.shimmer {
+    background: linear-gradient(90deg, rgba(102, 126, 234, .1) 0%, rgba(255, 255, 255, .75) 45%, rgba(102, 126, 234, .1) 85%);
+    background-size: 220% 100%;
+    animation: fx-shimmer 1.4s linear infinite;
+}
+
 /* ===== 卡片网格（卡片样式见 components/AnimeCard.vue） ===== */
 .his-grid {
     position: relative;
     z-index: 1;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-    gap: 20px 18px;
+    gap: 22px 18px;
 }
 .cover-bar {
     position: absolute;
@@ -319,5 +360,9 @@ onMounted(loadList)
     opacity: 0.3;
     cursor: default;
     transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shimmer { animation: none; }
 }
 </style>

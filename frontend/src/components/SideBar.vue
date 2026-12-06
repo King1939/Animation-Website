@@ -26,10 +26,36 @@ function isActive(key) {
 <template>
   <aside class="side-bar">
     <ul>
-      <li v-for="item in items" :key="item.key" :class="{active: isActive(item.key)}">
-        <router-link v-if="item.routeName" :to="{name: item.routeName}">{{ item.icon }} {{ item.label }}</router-link>
-        <a v-else :href="item.link">{{ item.icon }} {{ item.label }}</a>
+      <li v-for="(item, i) in items" :key="item.key" :class="{active: isActive(item.key)}">
+        <router-link v-if="item.routeName" :to="{name: item.routeName}"
+                     :style="{ '--d': (i * 60) + 'ms' }" class="nav-item">
+          <span class="nav-ico">{{ item.icon }}</span>{{ item.label }}
+        </router-link>
+        <a v-else :href="item.link" :style="{ '--d': (i * 60) + 'ms' }" class="nav-item">
+          <span class="nav-ico">{{ item.icon }}</span>{{ item.label }}
+        </a>
       </li>
     </ul>
+
+    <div class="side-foot">
+      <b>✦ 二次元基地 ✦</b>
+      追番 · 补番 · 吐槽
+    </div>
   </aside>
 </template>
+
+<style scoped>
+/* 菜单项依次滑入 */
+.nav-item {
+    animation: fx-rise .5s cubic-bezier(.2, .8, .2, 1) both;
+    animation-delay: var(--d, 0ms);
+}
+.side-foot {
+    animation: fx-rise .6s cubic-bezier(.2, .8, .2, 1) both;
+    animation-delay: 280ms;
+}
+@media (prefers-reduced-motion: reduce) {
+    .nav-item,
+    .side-foot { animation: none; }
+}
+</style>
