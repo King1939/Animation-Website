@@ -9,6 +9,7 @@ const props = defineProps({
 const items = [
     {key: 'home', icon: '🏠', label: '首页', routeName: 'home', link: null},
     {key: 'anime', icon: '📺', label: '番剧目录', routeName: 'catalog', link: null},
+    {key: 'recommend', icon: '✨', label: '猜你喜欢', routeName: 'recommend', link: null},
     {key: 'collection', icon: '⭐', label: '我的追番', routeName: 'collection', link: null},
     {key: 'history', icon: '🕘', label: '播放记录', routeName: 'history', link: null}
 ]
@@ -16,6 +17,7 @@ const items = [
 // 动态高亮：根据当前路由名确定 active key
 function isActive(key) {
     if (key === 'home') return route.name === 'home'
+    if (key === 'recommend') return route.name === 'recommend'
     if (key === 'collection') return route.name === 'collection'
     if (key === 'history') return route.name === 'history'
     if (key === 'anime') return route.name === 'catalog' || route.name === 'anime-detail'

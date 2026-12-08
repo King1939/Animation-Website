@@ -44,6 +44,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/anime/**",
                         "/collection",
                         "/catalog",
+                        "/recommend",
                         "/profile",
                         // 播放记录页（侧边栏入口）
                         "/history",
@@ -78,6 +79,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addViewController("/collection").setViewName("forward:/index.html");
         // 番剧目录页 SPA 回退
         registry.addViewController("/catalog").setViewName("forward:/index.html");
+        // 猜你喜欢页 SPA 回退（侧边栏入口）
+        registry.addViewController("/recommend").setViewName("forward:/index.html");
         // 个人中心页 SPA 回退（顶栏头像入口）
         registry.addViewController("/profile").setViewName("forward:/index.html");
         // 播放记录页 SPA 回退（侧边栏入口）

@@ -12,6 +12,7 @@ import java.util.Set;
 
 /**
  * 用户追番服务：维护 user_collection 表并组装追番列表。
+ * 收藏变化会影响推荐结果，写操作成功后立即失效该用户的推荐缓存。
  * 方法：
  *   setStatus：设置/更新追番状态（非法状态抛 IllegalArgumentException）
  *   remove：取消追番
@@ -25,9 +26,12 @@ public class UserCollectionService {
     private static final Set<String> VALID_STATUSES = Set.of("wish", "doing", "collect", "hold", "dropped");
 
     private final UserCollectionMapper mapper;
+    /** 收藏变更后清掉推荐候选池，下一次进「猜你喜欢」立即按新画像重算 */
+    private final RecommendCache recommendCache;
 
-    public UserCollectionService(UserCollectionMapper mapper) {
+    public UserCollectionService(UserCollectionMapper mapper, RecommendCache recommendCache) {
         this.mapper = mapper;
+        this.recommendCache = recommendCache;
     }
 
     /**
@@ -39,6 +43,7 @@ public class UserCollectionService {
             throw new IllegalArgumentException("无效的追番状态: " + status);
         }
         mapper.upsert(username, subjectId, status);
+        recommendCache.evict(username);
         return true;
     }
 
@@ -47,6 +52,7 @@ public class UserCollectionService {
      */
     public boolean remove(String username, Integer subjectId) {
         mapper.delete(username, subjectId);
+        recommendCache.evict(username);
         return true;
     }
 

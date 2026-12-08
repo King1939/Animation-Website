@@ -1,7 +1,0 @@
-[
-  {"name": "05_collection", "path": "/collection", "wait": 4500},
-  {"name": "06_history", "path": "/history", "wait": 4000},
-  {"name": "08_detail_comment", "path": "/anime/513878", "wait": 6000, "scroll": 900},
-  {"name": "09_chat", "path": "/chat/demo_friend", "wait": 4000},
-  {"name": "10_watch", "path": "/watch/513878", "wait": 7000}
-]

@@ -8,6 +8,7 @@ import HomeView from '../views/HomeView.vue'
 import DetailView from '../views/DetailView.vue'
 import MyCollectionView from '../views/MyCollectionView.vue'
 import PlayHistoryView from '../views/PlayHistoryView.vue'
+import RecommendView from '../views/RecommendView.vue'
 import CatalogView from '../views/CatalogView.vue'
 import ProfileView from '../views/ProfileView.vue'
 import ChatView from '../views/ChatView.vue'
@@ -73,6 +74,13 @@ const router = createRouter({
                     name: 'collection',
                     component: vfs('/src/views/MyCollectionView.vue', MyCollectionView),
                     meta: {title: '我的收藏', vfsView: '/src/views/MyCollectionView.vue'}
+                },
+                // 猜你喜欢：侧边栏入口，按追番/播放历史实时推荐
+                {
+                    path: 'recommend',
+                    name: 'recommend',
+                    component: vfs('/src/views/RecommendView.vue', RecommendView),
+                    meta: {title: '猜你喜欢', vfsView: '/src/views/RecommendView.vue'}
                 },
                 // 播放记录：侧边栏入口，点条目在新标签页续播
                 {

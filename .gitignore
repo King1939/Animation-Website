@@ -24,3 +24,6 @@ deploy-bundle.tar.gz
 .vscode/
 *.log
 boot-run.log
+
+# ---- 智能体工作区（截图、临时 HTML 等中间产物，不入库） ----
+.workbuddy/

@@ -105,16 +105,6 @@ public class AnimeService {
      * 不节流的话每次都要对 18 万行关系表重聚合，比原先的 1 小时缓存还差。
      */
     private static final long TAG_STAT_REBUILD_MIN_INTERVAL_MS = 5 * 60 * 1000L;
-    /**
-     * 不作为分类展示的“元标签”：格式/载体、地区、改编来源、年代/杂项、厂牌。
-     * 纯英文（TV/WEB/OVA/工作室名等）、纯数字（年份）、以“改”结尾（漫画改等）另由规则过滤。
-     */
-    private static final Set<String> META_TAGS = Set.of(
-            "短片", "剧场版", "动画", "泡面番", "动画片", "动画电影", "独立ova", "电影", "总集篇",
-            "定格动画", "动态漫画", "mv", "未定档", "实验", "赛璐珞",
-            "欧美", "中国", "国产", "日本", "美国", "日本动画", "法国", "国漫", "韩国", "英国", "国产动画",
-            "原创", "改编", "童年", "旧物", "空", "无",
-            "迪士尼", "东映", "東映アニメーション", "上海美术电影制片厂");
     /** 标签数据最近一次变更时刻（写路径推进；与 tagStatSyncedAt 比较判断物化表是否落后） */
     private volatile long tagStatDirtyAt = 0L;
     /** 已同步进物化表的数据时刻（重建成功后推进到“重建开始时刻”，重建期间的变更仍会被判脏） */
@@ -384,19 +374,9 @@ public class AnimeService {
         }, "标签计数表重建", release);
     }
 
-    /** 判断是否为“题材类”标签：排除纯英文/数字、改编来源及 META_TAGS 中的格式/地区等元标签 */
+    /** 判断是否为“题材类”标签：规则统一在 GenreTags，推荐画像复用同一口径 */
     private static boolean isGenreTag(String tag) {
-        if (tag == null || tag.isBlank()) {
-            return false;
-        }
-        String t = tag.trim();
-        if (t.matches("^[\\x00-\\x7F]+$") || t.matches("^\\d+$")) {
-            return false;
-        }
-        if (t.endsWith("改")) { // 漫画改/小说改/游戏改/网文改/GAL改……
-            return false;
-        }
-        return !META_TAGS.contains(t.toLowerCase(Locale.ROOT));
+        return GenreTags.isGenre(tag);
     }
 
     /* ==================== 同步侧（定时任务调用，写库） ==================== */
