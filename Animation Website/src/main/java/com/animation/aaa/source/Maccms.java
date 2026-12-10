@@ -33,13 +33,21 @@ public class Maccms {
         this.http = http;
     }
 
-    /** 搜索：返回名称 + maccms://id 标记地址。 */
+    /** 搜索：返回名称 + maccms://id 标记地址（自动去空格防 OR 误匹配，并过滤非动漫分类）。 */
     public List<SourceSearchItem> search(SourceRule rule, String keyword) {
         String api = apiOf(rule);
-        String url = appendQuery(api, "ac=detail&wd=" + SourceHttp.encode(keyword));
+        // 苹果CMS 按空格做 OR 拆词，带空格的「XXX 第二季」「XXX 2」会召回满屏无关综艺/赛事，先去空格
+        String query = keyword == null ? "" : keyword.replaceAll("\\s+", "");
+        if (query.isBlank()) {
+            return List.of();
+        }
+        String url = appendQuery(api, "ac=detail&wd=" + SourceHttp.encode(query));
         String json = http.get(url, rule, TIMEOUT);
         List<SourceSearchItem> items = new ArrayList<>();
         for (Map<String, String> row : JsonLite.objectsInArray(json, "list")) {
+            if (!isAnimeType(row.get("type_name"))) {
+                continue;
+            }
             String name = firstNonBlank(row.get("vod_name"), row.get("vod_sub"));
             String id = row.get("vod_id");
             if (name == null || id == null || id.isBlank()) {
@@ -48,6 +56,23 @@ public class Maccms {
             items.add(new SourceSearchItem(name, PREFIX + id.trim()));
         }
         return items;
+    }
+
+    /**
+     * 动漫分类过滤：综合采集站混有电影/短剧/综艺/体育赛事，只保留动漫/动画/番剧分类；
+     * 排除里番、伦理、漫剧/AI漫剧等无关内容；站点未返回 type_name 时放行以兼容精简接口。
+     */
+    static boolean isAnimeType(String typeName) {
+        if (typeName == null || typeName.isBlank()) {
+            return true;
+        }
+        String t = typeName.trim().toLowerCase();
+        if (t.contains("里番") || t.contains("伦理") || t.contains("三级")
+                || t.contains("写真") || t.contains("漫剧")) {
+            return false;
+        }
+        return t.contains("动漫") || t.contains("动画") || t.contains("番剧")
+                || t.contains("新番") || t.contains("anime");
     }
 
     /** 分集：按 vod_play_from / vod_play_url 拆线路与集，直链已是播放地址。 */
@@ -61,10 +86,23 @@ public class Maccms {
             return roads;
         }
         Map<String, String> row = rows.get(0);
-        String from = row.getOrDefault("vod_play_from", "");
-        String playUrl = row.getOrDefault("vod_play_url", "");
+        return parseDelimitedRoads(rule.getBaseUrl(),
+                row.getOrDefault("vod_play_from", ""),
+                row.getOrDefault("vod_play_url", ""));
+    }
+
+    /**
+     * 解析苹果CMS 风格的分隔串线路：线路用 $$$ 分隔，分集用 # 分隔，名称与播放地址用 $ 分隔。
+     * 复用于标准 maccms 采集接口与自定义 api 模式的 format=delimited 分集响应。
+     */
+    static List<SourceRoad> parseDelimitedRoads(String baseUrl, String from, String playUrl) {
+        List<SourceRoad> roads = new ArrayList<>();
+        if (playUrl == null || playUrl.isBlank()) {
+            return roads;
+        }
+        String safeFrom = from == null ? "" : from;
         String[] groups = playUrl.split("\\$\\$\\$");
-        String[] froms = roadNames(from, groups.length);
+        String[] froms = roadNames(safeFrom, groups.length);
 
         for (int i = 0; i < groups.length; i++) {
             String group = groups[i];
@@ -84,7 +122,7 @@ public class Maccms {
                     continue;
                 }
                 names.add(firstNonBlank(name, "第" + (names.size() + 1) + "集"));
-                urls.add(SourceUrls.resolve(rule.getBaseUrl(), link));
+                urls.add(SourceUrls.resolve(baseUrl, link));
             }
             if (urls.isEmpty()) {
                 continue;

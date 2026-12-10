@@ -1,5 +1,8 @@
 package com.animation.aaa.source;
 
+import com.animation.aaa.model.SourceRoad;
+import com.animation.aaa.model.SourceRule;
+import com.animation.aaa.model.SourceSearchItem;
 import com.sun.net.httpserver.HttpServer;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -169,6 +172,109 @@ class SourceParserTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void apiDelimitedChaptersAndLegacyMaccmsUrlWork() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api.php/Vod/get_list", ex -> {
+            byte[] body = ("{\"code\":1,\"msg\":\"获取成功\",\"info\":{\"rows\":["
+                    + "{\"vod_id\":27179,\"vod_name\":\"FX战士久留美\"}]}}")
+                    .getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+            ex.sendResponseHeaders(200, body.length);
+            try (OutputStream out = ex.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        server.createContext("/api.php/Vod/get_detail", ex -> {
+            byte[] body = ("{\"code\":1,\"msg\":\"获取成功\",\"info\":{\"vod_id\":27179,"
+                    + "\"vod_play_from\":\"cht$$$chs\","
+                    + "\"vod_play_url\":\"01$https:\\/\\/cdn.example.com\\/cht\\/01.m3u8#02$https:\\/\\/cdn.example.com\\/cht\\/02.m3u8"
+                    + "$$$01$https:\\/\\/cdn.example.com\\/chs\\/01.m3u8\"}}")
+                    .getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+            ex.sendResponseHeaders(200, body.length);
+            try (OutputStream out = ex.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        server.start();
+        try {
+            String root = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+            SourceRule rule = new SourceRule();
+            rule.setName("GiriGiri");
+            rule.setBaseUrl(root);
+            rule.setSearchMode("api");
+            rule.setChapterMode("api");
+            rule.setSearchApiCfg("url=" + root + "api.php/Vod/get_list?vod_name=@keyword&offset=0&limit=24\n"
+                    + "listKey=rows\nnameField=vod_name\nurlField=vod_id\nurlPrefix=vod/");
+            rule.setChapterApiCfg("url=" + root + "api.php/Vod/get_detail?vod_id={id}\n"
+                    + "format=delimited\nobjectKey=info\nfromField=vod_play_from\nurlField=vod_play_url");
+
+            SourceHttp http = new SourceHttp("", 0);
+            SourceEngine engine = new SourceEngine(http, new Maccms(http));
+
+            List<SourceSearchItem> items = engine.search(rule, "久留美");
+            assertEquals(1, items.size());
+            assertEquals("FX战士久留美", items.get(0).getName());
+            assertEquals(root + "vod/27179", items.get(0).getUrl());
+
+            List<SourceRoad> roads = engine.chapters(rule, items.get(0).getUrl());
+            assertEquals(2, roads.size());
+            assertEquals("cht", roads.get(0).getName());
+            assertEquals(2, roads.get(0).getUrls().size());
+            assertEquals("https://cdn.example.com/cht/01.m3u8", roads.get(0).getUrls().get(0));
+            assertEquals("chs", roads.get(1).getName());
+            assertEquals("https://cdn.example.com/cht/01.m3u8",
+                    engine.resolveDirect(rule, roads.get(0).getUrls().get(0)));
+
+            // 历史播放记录里旧的 maccms://27179 也能无缝走新接口拿到分集
+            List<SourceRoad> legacyRoads = engine.chapters(rule, "maccms://27179");
+            assertEquals(2, legacyRoads.size());
+            assertEquals("https://cdn.example.com/cht/01.m3u8", legacyRoads.get(0).getUrls().get(0));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void maccmsFiltersNonAnimeTypes() {
+        assertTrue(Maccms.isAnimeType("日本动漫"));
+        assertTrue(Maccms.isAnimeType("日韩动漫"));
+        assertTrue(Maccms.isAnimeType("国产动漫"));
+        assertTrue(Maccms.isAnimeType("动漫电影"));
+        assertTrue(Maccms.isAnimeType("动画片"));
+        assertTrue(Maccms.isAnimeType(null));
+        assertFalse(Maccms.isAnimeType("短剧"));
+        assertFalse(Maccms.isAnimeType("大陆综艺"));
+        assertFalse(Maccms.isAnimeType("篮球"));
+        assertFalse(Maccms.isAnimeType("动作片"));
+        assertFalse(Maccms.isAnimeType("里番动漫"));
+        assertFalse(Maccms.isAnimeType("AI漫剧"));
+    }
+
+    @Test
+    void directLinkDecodesEncryptedPlayerAaaa() {
+        String target = "https://cdn.example.com/2026/ep01/index.m3u8";
+        String enc1 = "https%3A%2F%2Fcdn.example.com%2F2026%2Fep01%2Findex.m3u8";
+        String enc2 = java.util.Base64.getEncoder().encodeToString(enc1.getBytes(StandardCharsets.UTF_8));
+        assertEquals(target, DirectLink.find(
+                "<script>var player_aaaa={\"encrypt\":1,\"url\":\"" + enc1 + "\"};</script>",
+                "https://site.com/play/1", null));
+        assertEquals(target, DirectLink.find(
+                "<script>var player_aaaa={\"encrypt\":2,\"url\":\"" + enc2 + "\"};</script>",
+                "https://site.com/play/1", null));
+    }
+
+    @Test
+    void searchFallbackGeneratesCleanCoreKeywords() {
+        assertEquals(List.of("赛博朋克：边缘行者", "边缘行者"),
+                SourceEngine.fallbackKeywords("赛博朋克：边缘行者 2"));
+        assertEquals(List.of("冰之城墙"),
+                SourceEngine.fallbackKeywords("冰之城墙 第二季"));
+        assertEquals(List.of("世界最强的魔女", "世界最强魔女"),
+                SourceEngine.fallbackKeywords("世界最强的魔女，就此开始"));
     }
 
     @Test

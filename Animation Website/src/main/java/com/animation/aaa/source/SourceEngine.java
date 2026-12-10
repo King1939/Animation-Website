@@ -49,17 +49,82 @@ public class SourceEngine {
         this.maccms = maccms;
     }
 
-    /** 搜索：按 searchMode 分派。 */
+    /** 末尾季数/续作后缀：如 " 第二季"、" 第2部分"、" 2"、" Season 2" */
+    private static final Pattern SEASON_SUFFIX = Pattern.compile(
+            "(?:\\s*(?:第[0-9一二三四五六七八九十百]+[季期部](?:分)?|Season\\s*\\d+|Part\\s*\\d+|S\\d+)|\\s+\\d+)$",
+            Pattern.CASE_INSENSITIVE);
+    /** 末尾常见句末标点 */
+    private static final Pattern TRAILING_PUNCT = Pattern.compile("[。！？!?…~～]+$");
+    /** 副标题分隔符（优先用逗号/间隔号/破折号拆分，保留冒号后的主系列名如「赛博朋克：边缘行者」） */
+    private static final Pattern SUBTITLE_SEP = Pattern.compile("[，,‧·—～~]");
+
+    /** 搜索：按 searchMode 分派；完整标题 0 命中时自动用清洗后的核心标题兜底重试（最多 2 次）。 */
     public List<SourceSearchItem> search(SourceRule rule, String keyword) {
         if (keyword == null || keyword.isBlank()) {
             return List.of();
         }
+        String trimmed = keyword.trim();
+        List<SourceSearchItem> items = searchOnce(rule, trimmed);
+        if (!items.isEmpty()) {
+            return items;
+        }
+        for (String fallback : fallbackKeywords(trimmed)) {
+            items = searchOnce(rule, fallback);
+            if (!items.isEmpty()) {
+                return items;
+            }
+        }
+        return List.of();
+    }
+
+    private List<SourceSearchItem> searchOnce(SourceRule rule, String kw) {
         String mode = mode(rule.getSearchMode(), "xpath");
         return switch (mode) {
-            case "maccms" -> maccms.search(rule, keyword.trim());
-            case "api" -> searchByApi(rule, keyword.trim());
-            default -> searchByXpath(rule, keyword.trim());
+            case "maccms" -> maccms.search(rule, kw);
+            case "api" -> searchByApi(rule, kw);
+            default -> searchByXpath(rule, kw);
         };
+    }
+
+    /**
+     * 标题兜底清洗（仅在原词 0 命中时触发，最多产出 2 个候选）：
+     *   1. 去末尾标点与季数后缀（如「赛博朋克：边缘行者 2」→「赛博朋克：边缘行者」、「冰之城墙 第二季」→「冰之城墙」）
+     *   2. 副标题截断或轻小说超长标题取前缀（如「世界最强的魔女，就此开始」→「世界最强的魔女」→ 去掉「的」/取主词）
+     */
+    static List<String> fallbackKeywords(String keyword) {
+        List<String> out = new ArrayList<>(2);
+        String base = TRAILING_PUNCT.matcher(keyword.trim()).replaceAll("").trim();
+        String noSeason = SEASON_SUFFIX.matcher(base).replaceAll("").trim();
+        noSeason = TRAILING_PUNCT.matcher(noSeason).replaceAll("").trim();
+        if (!noSeason.isBlank() && !noSeason.equals(keyword) && noSeason.length() >= 2) {
+            out.add(noSeason);
+        }
+
+        String shorter = null;
+        Matcher sep = SUBTITLE_SEP.matcher(noSeason);
+        if (sep.find() && sep.start() >= 3) {
+            shorter = noSeason.substring(0, sep.start()).trim();
+        } else if (noSeason.contains("：") || noSeason.contains(":")) {
+            int idx = noSeason.indexOf('：') >= 0 ? noSeason.indexOf('：') : noSeason.indexOf(':');
+            String right = noSeason.substring(idx + 1).trim();
+            String left = noSeason.substring(0, idx).trim();
+            shorter = right.length() >= 3 ? right : (left.length() >= 3 ? left : null);
+        } else if (noSeason.length() > 10) {
+            shorter = noSeason.substring(0, 6).trim();
+        }
+
+        // 若截断后仍带「的」（如「世界最强的魔女」对应「世界最强魔女」），去掉助词「的」提高召回
+        if (shorter != null && shorter.equals(noSeason) && shorter.contains("的") && shorter.length() >= 4) {
+            shorter = shorter.replace("的", "");
+        } else if (shorter != null && shorter.contains("的") && shorter.length() >= 5 && out.isEmpty()) {
+            out.add(shorter);
+            shorter = shorter.replace("的", "");
+        }
+
+        if (shorter != null && shorter.length() >= 2 && !shorter.equals(keyword) && !out.contains(shorter)) {
+            out.add(shorter);
+        }
+        return out.size() > 2 ? out.subList(0, 2) : out;
     }
 
     /** 分集：maccms 标记地址回查采集接口，api 模式抓 JSON，其余抓页面解析。 */
@@ -67,11 +132,11 @@ public class SourceEngine {
         if (detailUrl == null || detailUrl.isBlank()) {
             throw new IllegalArgumentException("缺少详情页地址");
         }
-        if (Maccms.isMarked(detailUrl)) {
-            return maccms.chapters(rule, Maccms.vodIdOf(detailUrl));
-        }
         if ("api".equals(mode(rule.getChapterMode(), "xpath"))) {
             return chaptersByApi(rule, detailUrl);
+        }
+        if (Maccms.isMarked(detailUrl)) {
+            return maccms.chapters(rule, Maccms.vodIdOf(detailUrl));
         }
         String html = fetch(rule, detailUrl, null);
         Document doc = Jsoup.parse(html, detailUrl);
@@ -261,6 +326,16 @@ public class SourceEngine {
         String id = lastSegment(detailUrl);
         String pre = prefetch(rule, cfg, id);
         String json = fetch(rule, tpl.replace("{id}", id).replace("@pre", pre), null);
+        // 苹果CMS 衍生接口（如 Vod/get_detail）把线路和分集塞在对象的 $$$/#/$ 分隔串里
+        if ("delimited".equalsIgnoreCase(cfg.get("format"))) {
+            String objectKey = cfg.getOrDefault("objectKey", "info");
+            String fromField = cfg.getOrDefault("fromField", "vod_play_from");
+            String playField = cfg.getOrDefault("urlField", "vod_play_url");
+            Map<String, String> obj = JsonLite.objectFields(json, objectKey);
+            return Maccms.parseDelimitedRoads(rule.getBaseUrl(),
+                    obj.getOrDefault(fromField, ""),
+                    obj.getOrDefault(playField, ""));
+        }
         String listKey = cfg.getOrDefault("listKey", "list");
         String nameField = cfg.getOrDefault("nameField", "name");
         String urlField = cfg.getOrDefault("urlField", "url");

@@ -56,6 +56,31 @@ public final class JsonLite {
     }
 
     /**
+     * 取顶层或指定键对应的嵌套对象平铺字段，找不到返回空 Map。
+     * objectKey 为空时取顶层对象；典型场景：{"code":1,"info":{"vod_play_from":"...","vod_play_url":"..."}}。
+     */
+    public static Map<String, String> objectFields(String json, String objectKey) {
+        if (json == null) {
+            return Map.of();
+        }
+        int searchFrom = 0;
+        if (objectKey != null && !objectKey.isBlank()) {
+            int keyIdx = json.indexOf("\"" + objectKey.trim() + "\"");
+            if (keyIdx < 0) {
+                return Map.of();
+            }
+            searchFrom = keyIdx + objectKey.trim().length() + 2;
+        }
+        int start = json.indexOf('{', searchFrom);
+        if (start < 0) {
+            return Map.of();
+        }
+        int end = matchEnd(json, start, '{', '}');
+        String obj = end < 0 ? json.substring(start + 1) : json.substring(start + 1, end);
+        return parseFlatObject(obj);
+    }
+
+    /**
      * 取顶层对象里的一个字符串字段，取不到返回 null。
      * 典型场景：接口回 {"data":"https://中间页"}，需要把 data 拿出来再跳一次。
      * 若该字段本身是嵌套对象/数组，会被当作「无此字段」返回 null。
@@ -64,13 +89,7 @@ public final class JsonLite {
         if (json == null || field == null) {
             return null;
         }
-        int start = json.indexOf('{');
-        if (start < 0) {
-            return null;
-        }
-        int end = matchEnd(json, start, '{', '}');
-        String obj = end < 0 ? json.substring(start + 1) : json.substring(start + 1, end);
-        return parseFlatObject(obj).get(field);
+        return objectFields(json, null).get(field);
     }
 
     /** 读取对象的平铺字段：嵌套对象/数组跳过，字符串做反转义。 */
